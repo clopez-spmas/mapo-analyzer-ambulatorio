@@ -24,6 +24,16 @@ jobs:
           mkdir -p _site
           cp index.html _site/
           cp -r css js _site/
+          python3 - <<'PY'
+          import os, re, json
+          from pathlib import Path
+          sha = os.environ['GITHUB_SHA']
+          page = Path('_site/index.html')
+          html = page.read_text(encoding='utf-8').replace('__MAPO_BUILD_VERSION__', sha)
+          html = re.sub(r'((?:src|href)="(?:js|css)/[^"?]+\.(?:js|css))"', lambda m: m[1] + '?build=' + sha + '"', html)
+          page.write_text(html, encoding='utf-8')
+          Path('_site/version.json').write_text(json.dumps({'version': sha}), encoding='utf-8')
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
