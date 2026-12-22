@@ -5,7 +5,7 @@
 (function(){
   /* Los accesos se obtienen de la definición vigente de pasos, sin índices antiguos. */
   const descriptions={
-    'Identificación de la unidad':'Datos de empresa, centro, unidad y visita.',
+    'Identificación del servicio ambulatorio':'Datos de empresa, centro, servicio, visita y accesos diarios.',
     'Descripción — Factores organizativos':'Descripción del centro, organización del trabajo y residentes.',
     'Descripción — Frecuencia':'Rutinas por turno.',
     'Descripción — Formación':'Información descriptiva de formación.',
