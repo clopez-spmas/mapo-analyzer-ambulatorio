@@ -71,7 +71,7 @@
    '<p id="stGroupSummary" class="schedule-preview" role="status"></p>'+
    '<div class="mob-table-wrap st-table-wrap"><table class="mob-table mob-turn-table st-table"><thead><tr><th scope="col">Tarea de movilización</th>'+columns.map(t=>'<th scope="col"><span>'+t.split(' — ')[0]+'</span><span>'+t.split(' — ')[1]+'</span></th>').join('')+'</tr></thead><tbody>'+tasks.map(([id,name])=>row(id,name,d.tasks[id])).join('')+'<tr class="mob-section"><td colspan="5">Otras movilizaciones totales</td></tr>'+d.custom.map(x=>row(x.id,x.name,x.counts,true)).join('')+'</tbody></table></div>'+
    '<div class="actions"><button type="button" id="addSTTask">Añadir otra movilización</button></div><p id="stTaskWarning" class="st-warning" role="status" hidden></p>'+
-   '<p class="small">Registro en pruebas: los recuentos ponderados y el cálculo de exposición todavía no están vinculados a esta tabla.</p>'+
+   '<p class="small">Los recuentos ponderados y el cálculo de exposición no están disponibles en esta tabla.</p>'+
    (hasLegacyST(formData)?'<p class="schedule-preview st-warning">Se conservan los levantamientos totales antiguos por turno en el estudio; no se han convertido a grupos NC. Revise y registre el patrón en esta tabla.</p>':'');
   host.querySelector('#stHelpBtn').onclick=()=>{const help=host.querySelector('#stHelp');help.hidden=!help.hidden;host.querySelector('#stHelpBtn').setAttribute('aria-expanded',String(!help.hidden));};
   host.addEventListener('input',refresh);
