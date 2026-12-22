@@ -14,7 +14,7 @@
     'Descripción — Instalaciones':'Descripción de consultas y habitaciones de hospital de día.',
     'Personas trabajadoras que realizan MMP':'Turnos, horarios y cálculo de Op.',
     'Pacientes':'Promedios diarios de accesos totales, NC, PC y NA.',
-    'Tareas de movilización':'Movilizaciones por turno y tareas personalizadas.',
+    'Tareas de movilización':'Levantamientos totales (ST) por grupos NC y registro provisional de SP.',
     'Factor de elevación (FS)':'Criterios FST ambulatorios; cálculo de hospitalización en pruebas.',
     'Factor de ayudas menores (FA)':'Criterios FSP ambulatorios; cálculo de hospitalización en pruebas.',
     'Factor de sillas de ruedas (FC)':'Sillas de ruedas y PMSR; FB pendiente de adaptación.',
@@ -40,7 +40,7 @@
     if(step.custom==='reportEquipment')return (formData.informeDescriptivo?.equipos||[]).length?'En curso':'Pendiente';
     if(step.custom==='pmh')return (formData.roomTypes||[]).length?'En curso':'Pendiente';
     if(step.custom==='wheelchairs')return (formData.wheelchairTypes||[]).length?'En curso':'Pendiente';
-    if(step.custom==='mobilizations')return Object.keys(formData.mobilizations?.entries||{}).length?'En curso':'Pendiente';
+    if(step.custom==='mobilizations')return (formData.ambulatoryMobilizations?.ST||Object.keys(formData.mobilizations?.entries||{}).length)?'En curso':'Pendiente';
     if(step.shiftSchedule)return formData.workerSchedule?'En curso':'Pendiente';
     if(step.title==='Factor ambiente — baños')return (formData.bathTypes||[]).length||(formData.wcTypes||[]).length?'En curso':'Pendiente';
     if(step.questionGroup)return 'En curso';
@@ -64,6 +64,8 @@
     document.getElementById('nextStep').hidden=true;
     document.getElementById('calculate').hidden=true;
     document.getElementById('progressBar').style.width='0%';
+    document.getElementById('studyTitle').textContent=MAPO_STUDIES[selectedStudy].title;
+    document.getElementById('studyDescription').textContent=MAPO_STUDIES[selectedStudy].description+' · Accesos directos';
     const openStep=i=>{
       const m=window.MAPOMultiRoom?.state;
       if(m?.rooms?.length&&m.rooms[m.active])m.rooms[m.active].currentStep=i;
