@@ -56,7 +56,7 @@ function renderMobilizations(selectedCategory=null,selectedTurn=null){
  $('studyTitle').textContent=MAPO_STUDIES[selectedStudy].title;
  $('studyDescription').textContent='Evaluación MAPO · Paso '+(currentStep+1)+' de '+MAPO_STUDIES[selectedStudy].steps.length+': Tareas de movilización';
  host.classList.add('mobilization-host');
- host.innerHTML=`<div class="mobilization-screen"><section id="ambulatoryST"></section><section id="ambulatorySPPC"></section><section id="ambulatorySPNC"></section><details class="st-legacy-panel" ${turn!==null?'open':''}><summary>Registro histórico de parciales por turno</summary><p>Este registro conserva las tareas parciales anteriores por turno. No se convierte automáticamente a grupos PC y NC; no corresponde al cálculo ambulatorio definitivo.</p><div class="mobilization-navigation"><div class="mobilization-turn-buttons">${MOB_TURNS.map((name,i)=>`<button type="button" class="secondary mob-turn-btn ${turn===i?'selected':''}" data-mob-turn="${i}" aria-pressed="${turn===i}">${name}</button>`).join('')}</div></div>${turn===null?'<p class="schedule-preview">Seleccione un turno para consultar o actualizar las tareas parciales anteriores.</p>':`<h4 class="mob-turn-heading">Turno de ${MOB_TURNS[turn]}</h4>${mobTable(turn,d)}`}</details></div>`;
+ host.innerHTML=`<div class="mobilization-screen"><section id="ambulatoryST"></section><section id="ambulatorySPPC"></section><section id="ambulatorySPNC"></section></div>`;
  window.MAPOAmbulatoryST.render(document.getElementById('ambulatoryST'));
  window.MAPOAmbulatorySPPC.render(document.getElementById('ambulatorySPPC'));
  window.MAPOAmbulatorySPNC.render(document.getElementById('ambulatorySPNC'));
