@@ -107,13 +107,13 @@ function refreshAmbulatoryCounts(){
  const fmt=n=>n===undefined?'—':n.toLocaleString('es-ES',{maximumFractionDigits:10});
  host.replaceChildren();
  const h=document.createElement('h3');h.textContent='Recuento diario de movilizaciones';host.append(h);
- const table=document.createElement('table');table.className='mob-table';table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;text-align:center';
+ const table=document.createElement('table');table.className='ambulatory-counts-table';table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;border:1px solid #d5e0e8';
  const cg=document.createElement('colgroup');for(let i=0;i<5;i++){const c=document.createElement('col');c.style.width=i===0?'32%':'17%';cg.append(c);}table.append(cg);
- const head=table.createTHead().insertRow();for(const label of ['Tipo de movilización','Grupo 1 · Manual','Grupo 1 · Con ayudas','Grupo 2 · Manual','Grupo 2 · Con ayudas']){const th=document.createElement('th');th.scope='col';th.textContent=label;th.style.cssText='padding:10px 6px;white-space:normal;text-align:center;font-size:0.85rem';head.append(th);}
+ const head=table.createTHead().insertRow();for(const label of ['Tipo de movilización','Grupo 1 · Manual','Grupo 1 · Con ayudas','Grupo 2 · Manual','Grupo 2 · Con ayudas']){const th=document.createElement('th');th.scope='col';th.textContent=label;th.style.cssText='width:auto;padding:10px 6px;white-space:normal;text-align:center;vertical-align:middle;font-size:0.85rem;background:#eaf0f6;border:1px solid #d5e0e8;height:64px';head.append(th);}
  const body=table.createTBody();
  for(const [label,keys] of [['Levantamiento total (ST) — NC','ABCD'],['Levantamiento parcial (SP) — PC','EFGH'],['Levantamiento parcial (SP) — NC','XZWK']]){
- const row=body.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;th.style.cssText='width:auto;padding:12px;text-align:left;white-space:normal';row.append(th);
- for(const k of keys){const td=row.insertCell();td.style.cssText='padding:10px 4px;text-align:center;white-space:nowrap';const small=document.createElement('span');small.textContent=k;small.style.cssText='display:block;font-size:.75rem;color:#526577';const value=document.createElement('strong');value.textContent=fmt(x.columns[k]);value.style.cssText='display:block;font-size:1.15rem;font-variant-numeric:tabular-nums';td.append(small,value);}
+ const row=body.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;th.style.cssText='width:auto;padding:12px;text-align:left;white-space:normal;vertical-align:middle;background:#eaf0f6;border:1px solid #d5e0e8;height:64px';row.append(th);
+ for(const k of keys){const td=row.insertCell();td.style.cssText='width:auto;padding:10px 4px;text-align:center;white-space:nowrap;vertical-align:middle;border:1px solid #d5e0e8;height:64px';const small=document.createElement('span');small.textContent=k;small.style.cssText='display:block;font-size:.75rem;color:#526577';const value=document.createElement('strong');value.textContent=fmt(x.columns[k]);value.style.cssText='display:block;font-size:1.15rem;font-variant-numeric:tabular-nums';td.append(small,value);}
  }
  host.append(table);
  if(x.errors.length){const p=document.createElement('p');p.className='schedule-preview st-warning';p.textContent=x.errors.join(' ');host.append(p);return;}
