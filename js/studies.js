@@ -12,7 +12,7 @@ const MAPO_STUDIES={hospitalizacion:{title:'Servicios ambulatorios',description:
 {title:'Factor equipamiento para levantamiento total (FST)',custom:'ambulatoryFST'},
 {title:'Descripción — Ayudas menores disponibles',custom:'reportMinorAids'},
 {title:'Factor equipamiento para levantamiento parcial (FSP)',custom:'ambulatoryFSP'},
-{title:'Factor de sillas de ruedas (FC)',helpKey:'fc',custom:'wheelchairs'},
+{title:'Factor camilla/silla de ruedas (FB)',custom:'ambulatoryFB'},
 {title:'Factor ambiente — baños',helpKey:'famb',fields:[['famb_pmb','Puntuación media de baños para higiene (PMB)','number'],['famb_pmwc','Puntuación media de baños con WC (PMWC)','number']]},
 {title:'Habitaciones — cálculo de PMH',custom:'pmh'},
 {title:'Descripción — Formación',custom:'reportDescription',reportKey:'formacion',reportLabel:'Formación'},
