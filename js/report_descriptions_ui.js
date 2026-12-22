@@ -74,7 +74,7 @@ function readHelpEquipment(d){
 }
 function read(){
  const step=getStep(),d=ensure();
- if(step?.reportKey==='organizacion'){document.querySelectorAll('[data-amb-org]').forEach(e=>{if(!e.validity.valid)throw Error('Revise los datos organizativos: valores enteros no negativos y máximo 7 días por semana.');formData.organizacionAmbulatoria ||= {};formData.organizacionAmbulatoria[e.dataset.ambOrg]=e.value===''?'':e.type==='number'?Number(e.value):e.value;});} if(step?.custom==='reportDescription'){const e=$('mapoReportDescription');if(e)d[step.reportKey]=e.value;}
+ if(step?.custom==='reportDescription'){const e=$('mapoReportDescription');if(e)d[step.reportKey]=e.value;}
  if(step?.custom==='reportEquipment'||step?.custom==='reportMinorAids'){
   d.equipos=d.equipos||[];
   document.querySelectorAll('[data-equipo-modelo]').forEach(e=>{const i=Number(e.dataset.equipoModelo);if(d.equipos[i])d.equipos[i].modelo=e.value;});
@@ -82,15 +82,9 @@ function read(){
   else readHelpEquipment(d);
  }
 }
-const orgFields=[['horarioConsultas','Horario de consultas','text'],['diasUtilizacion','Días de utilización por semana','number',7],['enfermeria','Personal de enfermería','number'],['auxiliares','Personal auxiliar','number'],['celadores','Celadores','number'],['limitacionesMMP','Personal con limitaciones para MMP','number']];
-function mountOrganization(){
- const host=$('formContainer'), section=document.createElement('section');section.className='registry-card';section.innerHTML='<h3>Datos organizativos del servicio ambulatorio</h3><p>Plantilla por categoría profesional. No equivale al número de operadores (Op).</p><div class="amb-org-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:stretch">'+orgFields.map(([key,label,type,max])=>'<label style="display:flex;flex-direction:column;justify-content:space-between;gap:8px;margin:0"><span>'+label+'</span><input style="width:100%;margin:0;box-sizing:border-box" data-amb-org="'+key+'" type="'+type+'" '+(type==='number'?'min="0" step="1" '+(max?'max="'+max+'"':''):'')+' value="'+esc(formData.organizacionAmbulatoria?.[key]??'')+'"></label>').join('')+'</div>';host.append(section);
- section.querySelectorAll('[data-amb-org]').forEach(e=>e.addEventListener('input',()=>{if(e.validity.valid){formData.organizacionAmbulatoria ||= {};formData.organizacionAmbulatoria[e.dataset.ambOrg]=e.value===''?'':e.type==='number'?Number(e.value):e.value;}}));
-}
 function renderDescription(step){
  const d=ensure(),multi=(window.MAPOMultiRoom?.state?.rooms?.length||1)>1;
  $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportKey==='organizacion'&&window.MAPOTextTemplates?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
- if(step.reportKey==='organizacion')mountOrganization();
  if(window.MAPOTextTemplates){
   if(step.reportKey==='organizacion'){
    if(multi){
