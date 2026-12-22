@@ -5,21 +5,21 @@
 (function(){
   /* Los accesos se obtienen de la definición vigente de pasos, sin índices antiguos. */
   const descriptions={
-    'Identificación del servicio ambulatorio':'Datos de empresa, centro, servicio, visita y accesos diarios.',
-    'Descripción — Factores organizativos':'Descripción del centro, organización del trabajo y residentes.',
-    'Descripción — Frecuencia':'Rutinas por turno.',
+    'Identificación del servicio ambulatorio':'Datos de empresa, centro, servicio y visita.',
+    'Descripción — Factores organizativos':'Descripción del centro, organización del servicio y pacientes.',
+    'Descripción — Frecuencia':'Tareas habituales y frecuencia de movilización por turno.',
     'Descripción — Formación':'Información descriptiva de formación.',
     'Descripción — Equipos de ayuda disponibles':'Fotografías y datos de equipos de elevación.',
     'Descripción — Ayudas menores disponibles':'Registro de ayudas menores, presencia y unidades.',
-    'Descripción — Instalaciones':'Descripción de baños, habitaciones e instalaciones.',
+    'Descripción — Instalaciones':'Descripción de consultas y habitaciones de hospital de día.',
     'Personas trabajadoras que realizan MMP':'Turnos, horarios y cálculo de Op.',
-    'Pacientes':'Pacientes NC, PC y NA.',
+    'Pacientes':'Promedios diarios de accesos totales, NC, PC y NA.',
     'Tareas de movilización':'Movilizaciones por turno y tareas personalizadas.',
-    'Factor de elevación (FS)':'Evaluación del factor FS.',
-    'Factor de ayudas menores (FA)':'Evaluación del factor FA.',
-    'Factor de sillas de ruedas (FC)':'Sillas de ruedas, PMSR y suficiencia.',
+    'Factor de elevación (FS)':'Criterios FST ambulatorios; cálculo de hospitalización en pruebas.',
+    'Factor de ayudas menores (FA)':'Criterios FSP ambulatorios; cálculo de hospitalización en pruebas.',
+    'Factor de sillas de ruedas (FC)':'Sillas de ruedas y PMSR; FB pendiente de adaptación.',
     'Factor ambiente — baños':'Baños para higiene y baños con WC, PMB y PMWC.',
-    'Habitaciones — cálculo de PMH':'Habitaciones, PMH y camas regulables.',
+    'Habitaciones — cálculo de PMH':'Habitaciones de hospital de día y PMH.',
     'Factor formación (FF)':'Evaluación del factor FF.'
   };
   function groupsForStudy(){
@@ -27,9 +27,9 @@
     const out=[];
     steps.forEach((step,i)=>{
       if(step.title==='Factor ambiente — baños'){
-        out.push({i,t:'Baños para higiene (PMB)',d:'Registro de baños para higiene y ayudas para la higiene.',bathKind:'bath'});
-        out.push({i,t:'Baños con WC (PMWC)',d:'Registro de baños con WC y sus condiciones ergonómicas.',bathKind:'wc'});
-      }else out.push({i,t:step.reportKey==='organizacion'?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.custom==='wheelchairs'?'Sillas de ruedas (FC)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:step.reportKey==='organizacion'?(multi?'Descripción general del centro y específica de la unidad.':'Descripción del centro, organización del trabajo y residentes.'):descriptions[step.title]||'Datos de evaluación MAPO.'});
+        out.push({i,t:'Baños para higiene (PMB)',d:'Registro descriptivo legado; no puntúa en PMAMB ambulatorio.',bathKind:'bath'});
+        out.push({i,t:'Baños con WC (PMWC)',d:'Registro descriptivo legado; no puntúa en PMAMB ambulatorio.',bathKind:'wc'});
+      }else out.push({i,t:step.reportKey==='organizacion'?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.title==='Habitaciones — cálculo de PMH'?'Habitaciones (PMH)':step.custom==='wheelchairs'?'Sillas de ruedas (FC)':step.title==='Descripción — Equipos de ayuda disponibles'?'Equipos de ayuda mayores disponibles':step.title.replace(/^Descripción — (?=Instalaciones$|Factores organizativos$|Frecuencia$|Equipos de ayuda disponibles$|Ayudas menores disponibles$|Formación$)/,''),d:step.reportKey==='organizacion'?(multi?'Descripción general del centro y específica del servicio.':'Descripción del centro, organización del servicio y pacientes.'):descriptions[step.title]||'Datos de evaluación MAPO.'});
     });
     return out;
   }
@@ -59,7 +59,7 @@
     const groups=groupsForStudy();
     const host=document.getElementById('formContainer');
     if(!host)return;
-    host.innerHTML=`<div class="dashboard-grid">${groups.map(g=>`<button type="button" class="dashboard-card" data-dashboard-step="${g.i}" ${g.bathKind?`data-dashboard-bath="${g.bathKind}"`:``}><span class="dashboard-number">${g.i+1}</span><span><strong>${g.t}</strong><small>${g.d}</small><em>${status(g.i)}</em></span></button>`).join('')}<button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="result"><span class="dashboard-number">✓</span><span><strong>Resultados MAPO</strong><small>Consultar el resultado de la evaluación y los factores MAPO.</small><em>Resultado</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="simulation"><span class="dashboard-number">↗</span><span><strong>Simulación MAPO</strong><small>Simular mejoras y comprobar su efecto sobre el índice MAPO.</small><em>Simulación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="planning"><span class="dashboard-number">☑</span><span><strong>Planificación preventiva</strong><small>Registrar medidas y trasladar propuestas de simulación.</small><em>Planificación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="word"><span class="dashboard-number">▣</span><span><strong>Generar informe Word</strong><small>Preparar el documento DOCX con los datos del estudio.</small><em>Informe Word</em></span></button></div>`;
+    host.innerHTML=`<div class="dashboard-grid">${groups.map(g=>`<button type="button" class="dashboard-card" data-dashboard-step="${g.i}" ${g.bathKind?`data-dashboard-bath="${g.bathKind}"`:``}><span class="dashboard-number">${g.i+1}</span><span><strong>${g.t}</strong><small>${g.d}</small><em>${status(g.i)}</em></span></button>`).join('')}<button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="result"><span class="dashboard-number">✓</span><span><strong>Resultados MAPO</strong><small>Consultar resultados de prueba del motor de hospitalización.</small><em>Resultado</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="simulation"><span class="dashboard-number">↗</span><span><strong>Simulación MAPO</strong><small>Probar la simulación heredada; no valida exposición ambulatoria.</small><em>Simulación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="planning"><span class="dashboard-number">☑</span><span><strong>Planificación preventiva</strong><small>Registrar medidas y trasladar propuestas de simulación.</small><em>Planificación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="word"><span class="dashboard-number">▣</span><span><strong>Generar informe Word</strong><small>Probar la generación de Word; plantilla ambulatoria pendiente.</small><em>Informe Word</em></span></button></div>`;
     document.getElementById('previousStep').hidden=true;
     document.getElementById('nextStep').hidden=true;
     document.getElementById('calculate').hidden=true;
