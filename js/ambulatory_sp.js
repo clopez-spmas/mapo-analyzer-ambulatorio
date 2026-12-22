@@ -10,7 +10,7 @@
   ['exam_wheelchair','De la camilla de exploración a la silla de ruedas'],
   ['exam_bed','De la camilla de exploración a la cama']
  ];
- const tasks=kind==='PC'?tasksPC:[['turning','Rotación en cama y cambio postural'],['trunk','Levantamiento del tronco']];
+ const tasks=kind==='PC'?tasksPC:[['turning','Rotación en la cama y cambio postural'],['trunk','Levantamiento del tronco']];
  const columns=(kind==='PC'?['E','F','G','H']:['X','Z','W','K']).map((l,i)=>kind+' '+(1+Math.floor(i/2))+' — '+(i%2?'con ayudas':'manual')+' ('+l+')');
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const zeros=()=>[0,0,0,0];
@@ -61,7 +61,7 @@
  }
  function render(host){
   const d=data(),nc=known(formData[kind.toLowerCase()])?fmt(formData[kind.toLowerCase()]):'Pendiente';
-  host.innerHTML='<div class="step-title-row"><h3>Levantamientos parciales (SP) — pacientes '+kind+'</h3><button type="button" class="help-trigger" id="sp'+kind+'HelpBtn" aria-label="Ayuda sobre levantamientos parciales" aria-expanded="false">?</button><div class="help-popover" id="sp'+kind+'Help" hidden><strong>Registro de SP por grupos '+kind+'</strong><p>Agrupe los accesos '+kind+' que tengan el mismo patrón de movilización. Use '+kind+' 1 si todos realizan las mismas tareas; '+kind+' 2 permite distinguir otra pauta. '+kind+' 1 + '+kind+' 2 debe coincidir con el promedio diario '+kind+' de Pacientes.</p><p>Indique cuántas veces por acceso se realiza cada transferencia, diferenciando manual y con ayudas. Registre ida y vuelta por separado. Utilice 0 si no se realiza. No cuente la misma operación en las dos columnas.</p><p>El recuento diario pondera las frecuencias por los accesos del grupo.</p></div></div>'+
+  host.innerHTML='<div class="step-title-row"><h3>Levantamiento parcial (SP) — pacientes '+kind+'</h3><button type="button" class="help-trigger" id="sp'+kind+'HelpBtn" aria-label="Ayuda sobre levantamientos parciales" aria-expanded="false">?</button><div class="help-popover" id="sp'+kind+'Help" hidden><strong>Registro de SP por grupos '+kind+'</strong><p>Agrupe los accesos '+kind+' que tengan el mismo patrón de movilización. Use '+kind+' 1 si todos realizan las mismas tareas; '+kind+' 2 permite distinguir otra pauta. '+kind+' 1 + '+kind+' 2 debe coincidir con el promedio diario '+kind+' de Pacientes.</p><p>Indique cuántas veces por acceso se realiza cada transferencia, diferenciando manual y con ayudas. Registre ida y vuelta por separado. Utilice 0 si no se realiza. No cuente la misma operación en las dos columnas.</p><p>El recuento diario pondera las frecuencias por los accesos del grupo.</p></div></div>'+
    '<p>Distribuya los accesos diarios entre '+kind+' 1 y '+kind+' 2 según su pauta de movilización. Registre las operaciones por paciente y acceso, no por turno.</p>'+
    '<div class="st-nc-groups"><div class="st-group-label st-nc-total"><span>'+kind+' total (Pacientes)</span><output class="st-nc-value" aria-label="'+kind+' total de Pacientes">'+nc+'</output></div>'+[0,1].map(g=>'<label class="st-group-label">'+kind+' '+(g+1)+'<input type="number" min="0" step="any" data-st-group="'+g+'" value="'+esc(d.groups[g])+'" aria-label="'+kind+' '+(g+1)+'"></label>').join('')+'</div>'+
    '<p id="sp'+kind+'GroupSummary" class="schedule-preview" role="status"></p>'+
