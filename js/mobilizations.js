@@ -56,10 +56,11 @@ function renderMobilizations(selectedCategory=null,selectedTurn=null){
  $('studyTitle').textContent=MAPO_STUDIES[selectedStudy].title;
  $('studyDescription').textContent='Evaluación MAPO · Paso '+(currentStep+1)+' de '+MAPO_STUDIES[selectedStudy].steps.length+': Tareas de movilización';
  host.classList.add('mobilization-host');
- host.innerHTML=`<div class="mobilization-screen"><section id="ambulatoryST"></section><section id="ambulatorySPPC"></section><section id="ambulatorySPNC"></section></div>`;
+ host.innerHTML=`<div class="mobilization-screen"><section id="ambulatoryST"></section><section id="ambulatorySPPC"></section><section id="ambulatorySPNC"></section><section id="ambulatoryCounts" aria-live="polite"></section></div>`;
  window.MAPOAmbulatoryST.render(document.getElementById('ambulatoryST'));
  window.MAPOAmbulatorySPPC.render(document.getElementById('ambulatorySPPC'));
  window.MAPOAmbulatorySPNC.render(document.getElementById('ambulatorySPNC'));
+ refreshAmbulatoryCounts();
  bindMobilizations();if(turn!==null)updateMobilizationSummary();
  window.MAPONavigation?.bindStandard?.();
 }
@@ -80,3 +81,38 @@ function mobilizationTotals(){const d=captureMobilizations(),t={manualTotal:[0,0
 function updateMobilizationSummary(){const x=mobilizationTotals();if($('mobSummary'))$('mobSummary').innerHTML=`<strong>Recuento provisional de parciales por turno (no válido como SP ambulatorio)</strong> · SP=${x.SP} · LPA=${x.LPA}`; }
 function validateMobilizations(){const x=mobilizationTotals();if(x.ST===0&&x.SP===0)throw Error('Debe registrar al menos una tarea de movilización.');return x;}
 window.HOSPITALIZATION_MOBILIZATIONS=HOSPITALIZATION_MOBILIZATIONS;
+
+function ambulatoryCounts(form=formData){
+ const columns={},errors=[];
+ for(const [key,api,total,letters] of [
+ ['ST',window.MAPOAmbulatoryST,form.nc,'ABCD'],
+ ['SPPC',window.MAPOAmbulatorySPPC,form.pc,'EFGH'],
+ ['SPNC',window.MAPOAmbulatorySPNC,form.nc,'XZWK']]){
+ const d=form.ambulatoryMobilizations?.[key];
+ if(!d){errors.push(key+': complete la ficha.');continue;}
+ const status=api.groupStatus(d,total);
+ if(!status.ok){errors.push(key+': '+status.text);continue;}
+ const rows=[...Object.values(d.tasks),...d.custom.map(x=>x.counts)];
+ if(d.custom.some(x=>!String(x.name||'').trim()&&x.counts.some(n=>n>0))||rows.some(row=>!Array.isArray(row)||row.length!==4||row.some((v,i)=>!Number.isInteger(v)||v<0||(v>0&&Number(d.groups[Math.floor(i/2)])===0)))){errors.push(key+': revise las frecuencias y las tareas adicionales.');continue;}
+ [...letters].forEach((l,i)=>columns[l]=rows.reduce((sum,row)=>sum+row[i],0)*Number(d.groups[Math.floor(i/2)]));
+ }
+ if(errors.length)return {columns,errors};
+ const {A,B,C,D,E,F,G,H,X,Z,W,K}=columns;
+ const ST=A+B+C+D,LTA=B+D,SP=E+F+G+H+X+Z+W+K,LPA=F+H+Z+K;
+ return {columns,errors,ST,LTA,SP,LPA,STP:ST+SP};
+}
+function refreshAmbulatoryCounts(){
+ const host=document.getElementById('ambulatoryCounts');if(!host)return;
+ const x=ambulatoryCounts();
+ const fmt=n=>n===undefined?'—':n.toLocaleString('es-ES',{maximumFractionDigits:10});
+ host.replaceChildren();
+ const h=document.createElement('h3');h.textContent='Recuento diario de movilizaciones';host.append(h);
+ const table=document.createElement('table');table.className='mob-table';
+ for(const [label,keys] of [['ST — NC','ABCD'],['SP — PC','EFGH'],['SP — NC','XZWK']]){
+ const row=table.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;row.append(th);
+ for(const k of keys)row.insertCell().textContent=k+' = '+fmt(x.columns[k]);
+ }
+ host.append(table);
+ const p=document.createElement('p');p.className='schedule-preview';p.textContent=x.errors.length?x.errors.join(' '):['ST','LTA','SP','LPA','STP'].map(k=>k+' = '+fmt(x[k])).join(' · ');host.append(p);
+}
+window.MAPOAmbulatoryCounts={calculate:ambulatoryCounts,refresh:refreshAmbulatoryCounts};
