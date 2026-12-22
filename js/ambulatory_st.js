@@ -12,7 +12,7 @@
   ['exam_wheelchair','De la camilla de exploración a la silla de ruedas'],
   ['exam_bed','De la camilla de exploración a la cama']
  ];
- const columns=['Grupo 1 — manual (A)','Grupo 1 — con ayudas (B)','Grupo 2 — manual (C)','Grupo 2 — con ayudas (D)'];
+ const columns=['NC 1 — manual (A)','NC 1 — con ayudas (B)','NC 2 — manual (C)','NC 2 — con ayudas (D)'];
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const zeros=()=>[0,0,0,0];
  const known=v=>v!==''&&v!=null&&Number.isFinite(Number(v))&&Number(v)>=0;
@@ -32,10 +32,10 @@
  }
  function groupStatus(d,nc){
   if(!known(nc))return {ok:false,text:'Pendiente: indique el promedio diario de NC en la pantalla Pacientes.'};
-  if(!d.groups.every(known))return {ok:false,text:'Introduzca un promedio no negativo en cada grupo; indique 0 si no existe el segundo.'};
+  if(!d.groups.every(known))return {ok:false,text:'Introduzca un promedio no negativo en NC 1 y NC 2; indique 0 si solo existe un grupo.'};
   const sum=d.groups.reduce((s,n)=>s+Number(n),0);
-  if(Math.abs(sum-Number(nc))>1e-8)return {ok:false,text:'Grupos NC: '+fmt(sum)+' de '+fmt(nc)+'. Ajuste el reparto para que coincida con NC y no se dupliquen accesos.'};
-  return {ok:true,text:'Grupos NC: '+fmt(sum)+' de '+fmt(nc)+'. Reparto completo.'};
+  if(Math.abs(sum-Number(nc))>1e-8)return {ok:false,text:'NC 1 + NC 2: '+fmt(sum)+' de '+fmt(nc)+'. Ajuste el reparto para que coincida con NC y no se dupliquen accesos.'};
+  return {ok:true,text:'NC 1 + NC 2: '+fmt(sum)+' de '+fmt(nc)+'. Reparto completo.'};
  }
  function row(id,name,values,custom=false){
   return '<tr data-st-row="'+esc(id)+'"'+(custom?' data-st-custom="true"':'')+'><th scope="row">'+(custom?'<div class="mob-custom-fields"><input type="text" class="mob-custom-name" data-st-name value="'+esc(name)+'" placeholder="Describa la movilización" aria-label="Nombre de la otra movilización"><button type="button" class="secondary" data-st-remove="'+esc(id)+'">Eliminar</button></div>':esc(name))+'</th>'+columns.map((label,i)=>'<td data-mob-column="'+label+'"><input class="mob-count" type="number" min="0" step="1" data-st-count="'+i+'" value="'+esc(values?.[i]??0)+'" aria-label="'+esc((name||'Otra movilización')+' — '+label)+'"></td>').join('')+'</tr>';
@@ -65,9 +65,9 @@
  }
  function render(host){
   const d=data(),nc=known(formData.nc)?fmt(formData.nc):'Pendiente';
-  host.innerHTML='<div class="step-title-row"><h3>Levantamientos totales (ST) — pacientes NC</h3><button type="button" class="help-trigger" id="stHelpBtn" aria-label="Ayuda sobre levantamientos totales" aria-expanded="false">?</button><div class="help-popover" id="stHelp" hidden><strong>Registro de ST por grupos NC</strong><p>Agrupe los accesos NC que tengan el mismo patrón de movilización. Use un solo grupo si todos realizan las mismas tareas; el segundo permite distinguir otra pauta. Los dos grupos deben sumar el promedio diario NC de Pacientes.</p><p>Indique cuántas veces por acceso se realiza cada transferencia, diferenciando manual y con ayudas. Registre ida y vuelta por separado. Utilice 0 si no se realiza. No cuente la misma operación en las dos columnas.</p><p>El recuento ponderado ST, LTA y el porcentaje con ayudas se incorporarán en el punto 8.</p></div></div>'+
-   '<p>Distribuya los accesos NC en dos grupos según su pauta de movilización. Registre las operaciones por paciente y acceso, no por turno.</p>'+
-   '<div class="st-nc-groups"><div class="schedule-preview"><strong>NC diarios (Pacientes)</strong><div class="st-nc-value">'+nc+'</div></div>'+[0,1].map(g=>'<label class="st-group-label">Promedio diario NC — grupo '+(g+1)+'<input type="number" min="0" step="any" data-st-group="'+g+'" value="'+esc(d.groups[g])+'" aria-label="Promedio diario NC — grupo '+(g+1)+'"></label>').join('')+'</div>'+
+  host.innerHTML='<div class="step-title-row"><h3>Levantamientos totales (ST) — pacientes NC</h3><button type="button" class="help-trigger" id="stHelpBtn" aria-label="Ayuda sobre levantamientos totales" aria-expanded="false">?</button><div class="help-popover" id="stHelp" hidden><strong>Registro de ST por grupos NC</strong><p>Agrupe los accesos NC que tengan el mismo patrón de movilización. Use NC 1 si todos realizan las mismas tareas; NC 2 permite distinguir otra pauta. NC 1 + NC 2 debe coincidir con el promedio diario NC de Pacientes.</p><p>Indique cuántas veces por acceso se realiza cada transferencia, diferenciando manual y con ayudas. Registre ida y vuelta por separado. Utilice 0 si no se realiza. No cuente la misma operación en las dos columnas.</p><p>El recuento ponderado ST, LTA y el porcentaje con ayudas se incorporarán en el punto 8.</p></div></div>'+
+   '<p>Distribuya los accesos diarios entre NC 1 y NC 2 según su pauta de movilización. Registre las operaciones por paciente y acceso, no por turno.</p>'+
+   '<div class="st-nc-groups"><div class="st-group-label st-nc-total"><span>NC total (Pacientes)</span><output class="st-nc-value" aria-label="NC total de Pacientes">'+nc+'</output></div>'+[0,1].map(g=>'<label class="st-group-label">NC '+(g+1)+'<input type="number" min="0" step="any" data-st-group="'+g+'" value="'+esc(d.groups[g])+'" aria-label="NC '+(g+1)+'"></label>').join('')+'</div>'+
    '<p id="stGroupSummary" class="schedule-preview" role="status"></p>'+
    '<div class="mob-table-wrap st-table-wrap"><table class="mob-table mob-turn-table st-table"><thead><tr><th scope="col">Tarea de movilización</th>'+columns.map(t=>'<th scope="col"><span>'+t.split(' — ')[0]+'</span><span>'+t.split(' — ')[1]+'</span></th>').join('')+'</tr></thead><tbody>'+tasks.map(([id,name])=>row(id,name,d.tasks[id])).join('')+'<tr class="mob-section"><td colspan="5">Otras movilizaciones totales</td></tr>'+d.custom.map(x=>row(x.id,x.name,x.counts,true)).join('')+'</tbody></table></div>'+
    '<div class="actions"><button type="button" id="addSTTask">Añadir otra movilización</button></div><p id="stTaskWarning" class="st-warning" role="status" hidden></p>'+

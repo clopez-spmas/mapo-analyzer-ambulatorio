@@ -520,14 +520,14 @@
 #formContainer [data-text-template] .mapo-text-reviewed input[type=checkbox]{appearance:auto;box-sizing:border-box;flex:0 0 20px;width:20px;height:20px;min-width:20px;margin:0;padding:0;accent-color:#005a9c;cursor:pointer;}
 
 /* Ficha ambulatoria ST: distribución NC y cuatro columnas de tareas. */
-#formContainer .st-nc-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;margin:15px 0;}
-#formContainer .st-nc-groups>.schedule-preview{margin:0;display:flex;flex-direction:column;justify-content:center;gap:6px;}
-#formContainer .st-group-label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-weight:600;min-width:0;}
-#formContainer .st-group-label input{width:100%;margin:0;box-sizing:border-box;}
-#formContainer .st-nc-value{font-size:1.4rem;font-weight:700;color:#005a9c;}
+#formContainer .st-nc-groups{display:grid;grid-template-columns:38% 31% 31%;gap:0;align-items:stretch;margin:15px 0;}
+#formContainer .st-group-label{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px;font-weight:600;min-width:0;margin:0;padding:0 6px;text-align:center;}
+#formContainer .st-group-label.st-nc-total{align-items:flex-start;text-align:left;padding-left:14px;}
+#formContainer .st-group-label input,#formContainer .st-nc-value{width:112px;max-width:100%;height:40px;margin:0;box-sizing:border-box;padding:8px 6px;text-align:center;font-size:1rem;font-weight:600;line-height:22px;border-radius:8px;}
+#formContainer .st-nc-value{display:block;color:#405970;background:#f3f6f9;border:1px solid #d8e0e8;}
 #formContainer .st-warning{color:#8a3d08;background:#fff7ed;border:1px solid #f4cfab;padding:10px 12px;border-radius:6px;}
 #formContainer .st-legacy-panel{margin-top:24px;padding:12px;border:1px solid #d8e0e8;border-radius:8px;}
 #formContainer .st-legacy-panel>summary{cursor:pointer;font-weight:600;color:#005a9c;}
 #formContainer .st-table th:nth-child(2),#formContainer .st-table td:nth-child(2){min-width:0;}
 #formContainer .st-table tr[data-st-custom] th .mob-custom-name{width:100%;}
-@media(max-width:720px){#formContainer .st-nc-groups{grid-template-columns:1fr;}#formContainer .st-table-wrap{overflow-x:auto;}#formContainer .st-table{min-width:0!important;}}
+@media(max-width:720px){#formContainer .st-nc-groups{grid-template-columns:repeat(3,minmax(0,1fr));}#formContainer .st-group-label.st-nc-total{align-items:center;text-align:center;padding-left:6px;}#formContainer .st-table-wrap{overflow-x:auto;}#formContainer .st-table{min-width:0!important;}}
