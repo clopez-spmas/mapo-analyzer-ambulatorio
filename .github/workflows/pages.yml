@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html _site/
-          cp -r css js _site/
+          cp -r css js plantillas_texto _site/
           python3 - <<'PY'
           import os, re, json
           from pathlib import Path

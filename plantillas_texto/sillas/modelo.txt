@@ -1,0 +1,3 @@
+Las sillas de ruedas utilizadas habitualmente en el servicio ambulatorio se distribuyen en los siguientes tipos: XXX (descripción, número de unidades de cada tipo y, si consta, procedencia).
+Para cada tipo se registra el funcionamiento de los frenos, la posibilidad de extraer o abatir los reposabrazos, la altura e inclinación del respaldo y la anchura máxima en las ruedas posteriores: XXX.
+Como información complementaria, describir la posibilidad de retirar o reclinar los reposapiés, el estado de mantenimiento y las condiciones observadas en las transferencias hacia o desde la camilla de exploración: XXX.

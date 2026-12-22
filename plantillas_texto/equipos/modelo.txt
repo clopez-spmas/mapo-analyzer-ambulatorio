@@ -1,0 +1,7 @@
+Para la movilización y transferencia de pacientes NA se dispone de los siguientes equipos de ayuda mayores:
+- Elevadores o grúas de transferencia: tipo y número XXX; marca/modelo XXX; ubicación XXX; tareas y pacientes para los que se utilizan XXX.
+- Camillas utilizadas habitualmente: XXX unidades de cada tipo. Indicar cuáles son fijas y cuáles regulables en altura, frenos, barras laterales y necesidad de elevaciones parciales manuales: XXX.
+- Camas regulables, cuando existan en el hospital de día: tipo, número y características XXX. Las camas fijas se describen como mobiliario, no como equipo de ayuda.
+- Carencias de requisitos preliminares, adaptabilidad al paciente, adaptabilidad al ambiente y mantenimiento: XXX.
+- Ubicación y espacio de almacenamiento de los equipos actuales y posibles nuevas adquisiciones: XXX.
+Describir el equipamiento realmente utilizado durante las transferencias a o desde la camilla de exploración y otras movilizaciones. Confirmar las características en la visita.

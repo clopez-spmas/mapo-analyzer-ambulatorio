@@ -1,0 +1,3 @@
+El estudio de movilización manual de pacientes en servicios ambulatorios se realiza en el centro {{centro}}, de la empresa {{empresa}}, ubicado en {{direccion}}.
+Los servicios ambulatorios objeto del estudio son: {{servicios}}.
+[[REDACCION_OPCIONAL]]

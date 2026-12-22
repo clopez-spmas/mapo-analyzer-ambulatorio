@@ -1,0 +1,8 @@
+Turno de XXX:
+- Acceso y preparación para la consulta o tratamiento: XXX.
+- Pacientes NC: transferencia desde camilla, silla de ruedas o cama a camilla de exploración y retorno; indicar únicamente las tareas que se realizan, su frecuencia y el número de pacientes del grupo. Transferencias manuales: XXX. Transferencias con ayuda: XXX (tipo de equipo y uso efectivo).
+- Pacientes PC: transferencias parciales de ida y vuelta a la camilla de exploración. Frecuencia manual: XXX; frecuencia con ayudas: XXX; grupos de pacientes afectados: XXX.
+- Pacientes NC que requieren levantamientos parciales: rotaciones, cambios posturales, levantamiento del tronco u otras movilizaciones durante la exploración o tratamiento. Frecuencia manual: XXX; frecuencia con ayudas: XXX.
+- Otras tareas y situaciones excepcionales relevantes: XXX.
+
+Repetir la descripción para cada turno en el que se realicen movilizaciones. Diferenciar las operaciones de ida y vuelta y no confundir frecuencia por paciente con número total de operaciones del servicio.

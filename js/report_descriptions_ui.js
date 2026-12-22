@@ -84,7 +84,7 @@ function read(){
 }
 function renderDescription(step){
  const d=ensure(),multi=(window.MAPOMultiRoom?.state?.rooms?.length||1)>1;
- $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportKey==='organizacion'&&window.MAPOTextTemplates?(multi?'Descripción del centro y de la unidad':'Descripción del centro'):step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
+ $('formContainer').innerHTML='<div class="step-title-row"><h3>'+esc(step.reportKey==='organizacion'&&window.MAPOTextTemplates?(multi?'Descripción del centro y del servicio':'Descripción del centro'):step.reportLabel)+'</h3>'+helpMarkup(step.reportKey)+'</div>'+note;
  if(window.MAPOTextTemplates){
   if(step.reportKey==='organizacion'){
    if(multi){
@@ -116,7 +116,7 @@ function consolidateMajorEquipmentPhotos(d){
 function renderEquipment(){
  const d=ensure();consolidateMajorEquipmentPhotos(d);
  $('formContainer').innerHTML='<div class="step-title-row"><h3>Equipos de ayuda mayores</h3>'+helpMarkup('equipos')+'</div>'+note+
- '<p>Registre cada equipo en la tabla de dos columnas. Incluya la imagen y la marca/modelo de cada equipo. Puede seleccionar un archivo o arrastrar una fotografía al recuadro. No modifica los factores FS ni FA.</p>'+
+ '<p>Registre cada equipo en la tabla de dos columnas. Incluya la imagen y la marca/modelo de cada equipo. Puede seleccionar un archivo o arrastrar una fotografía al recuadro. Ficha descriptiva para el informe.</p>'+
  '<div class="mapo-photo-grid" data-photo-kind="equipos-registro"><div class="mapo-photo-head"><span>Imagen</span><span>Marca / modelo</span></div>'+
  (!d.equipos.length?'<div class="mapo-photo-row" data-photo-empty><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-image-drop="new" data-photo-image>Seleccionar o arrastrar imagen</button></div><div class="mapo-photo-cell"><button type="button" class="secondary mapo-photo-drop" data-start-equipment data-photo-caption>+ Introducir marca / modelo</button></div></div>':'')+
  d.equipos.map((eq,i)=>'<div class="mapo-photo-row" data-photo-row><div class="mapo-photo-cell">'+

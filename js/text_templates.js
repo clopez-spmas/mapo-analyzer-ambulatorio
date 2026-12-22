@@ -25,7 +25,7 @@ function workerStudyCounts(forms){
  return {enfermeria,geriatria,otros,total};
 }
 function values(f,forms=[f]){
-const d=f.informeDescriptivo||{},p=f.patientTypes||{},minor=d.ayudasMenores||{};
+const d=f.informeDescriptivo||{},org=f.organizacionAmbulatoria||{},minor=d.ayudasMenores||{};
 const minors=[...Object.entries(labels).map(([k,t])=>({tipo:t,numero:minor[k]?.presencia===false?0:minor[k]?.presencia===true?minor[k]?.numero:null})),...(d.ayudasMenoresAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
 const wc=f.wheelchairs,types=[...(window.WHEELCHAIR_PREDEFINED||[]),...(window.WHEELCHAIR_COMMON||[]),...(wc?.custom||[])];const chairs=wc?.entries?Object.entries(wc.entries).map(([id,e])=>({tipo:types.find(t=>t.id===id)?.name||types.find(t=>t.id===id)?.label||id,numero:e.count,brakes:e.brakes,arms:e.arms,back:e.back,width:e.width,footrests:e.footrests,maintenance:e.maintenance})):null;
 const entries=Object.values(f.mobilizations?.entries||{}),categories=[['LTA','aidedTotal'],['LTM','manualTotal'],['LPA','aidedPartial'],['LPM','manualPartial']];
@@ -35,8 +35,13 @@ const horarios=schedule?.shifts&&shifts.every(k=>schedule.shifts[k]?.start&&sche
 const presence=f.presenceByShift;
 const dotacion=presence&&shifts.every(k=>known(presence[k]))?shifts.map((k,i)=>shiftNames[i]+': '+presence[k]).join('; '):null;
 const numeric=v=>known(v)?Number(v):null;
+const accesos=numeric(f.accesosDiariosTotales),nc=numeric(f.nc),pc=numeric(f.pc);
+const na=nc!==null&&pc!==null&&(accesos===null||nc+pc<=accesos+1e-9)?Number((nc+pc).toFixed(10)):null;
+const autonomos=accesos!==null&&na!==null?Number(Math.max(0,accesos-na).toFixed(10)):null;
+const profileItems=window.MAPOPatientProfiles?.reportItems(f)||[];
 const count=v=>known(v)&&Number.isSafeInteger(Number(v))?Number(v):null;
-const enfermeria=count(f.auxEnfermeria),geriatria=count(f.auxGeriatria),otros=count(f.otrosTrabajadoresMMP==null||f.otrosTrabajadoresMMP===''?0:f.otrosTrabajadoresMMP),limitacion=count(f.personalLimitacionMMP);
+const category=(key,old)=>count(f[key]==null||f[key]===''?org[old]:f[key]);
+const enfermeria=category('auxEnfermeria','enfermeria'),geriatria=category('auxGeriatria','auxiliares'),otros=category('otrosTrabajadoresMMP','celadores'),limitacion=category('personalLimitacionMMP','limitacionesMMP');
 const workersTotal=[enfermeria,geriatria,otros].every(v=>v!==null)?enfermeria+geriatria+otros:null;
 const studyWorkers=workerStudyCounts(forms);
 // Los horarios tienen filas de reserva vacías. Sumar personas, sin ponderar horas ni días.
@@ -54,6 +59,15 @@ function schedulePeople(rows){
  return Number.isSafeInteger(total)?total:null;
 }
 const personalCompleto=schedulePeople(schedule?.full),personalParcial=schedulePeople(schedule?.partial);
+// Detallar cada horario sin confundir dotaciones de filas con plantilla distinta ni con Op.
+function scheduleDetails(rows){
+ if(!Array.isArray(rows))return null;
+ const active=rows.filter(r=>r&&(r.start||r.end||r.people!=null&&r.people!==''||String(r.label||'').trim()));
+ if(!active.length)return 'Sin horarios registrados';
+ if(!active.every(r=>count(r.people)!==null&&(Number(r.people)===0||(/^([01]\d|2[0-3]):[0-5]\d$/.test(r.start||'')&&/^([01]\d|2[0-3]):[0-5]\d$/.test(r.end||'')&&r.start!==r.end))))return null;
+ const registered=active.filter(r=>Number(r.people)>0);
+ return registered.length?registered.map(r=>r.start+'–'+r.end+': '+Number(r.people)+' persona(s)'+(Array.isArray(r.daysWorked?.selected)&&r.daysWorked.selected.length?' ('+(r.daysWorked.type==='longshort'?'Semana larga/semana corta':r.daysWorked.selected.join(', '))+')':'')).join('; '):'Sin dotación registrada';
+}
 const hygiene=f.ayudasHigiene||{},hygieneLabels={camillaDucha:'Camilla para la ducha',baneraErgonomica:'Bañera ergonómica',duchaErgonomica:'Ducha ergonómica',elevadorBanera:'Elevador para bañera fija'};
 const hygieneItems=[...Object.entries(hygieneLabels).map(([k,t])=>({tipo:t,numero:hygiene[k]?.presencia===false?0:hygiene[k]?.presencia===true?hygiene[k]?.numero:null})),...(f.ayudasHigieneAdicionales||[]).map(x=>({tipo:x.descripcion,numero:x.presencia===false?0:x.presencia===true?x.numero:null}))];
 const bool=v=>v===true||/^(sí|si|yes)$/i.test(String(v))?true:v===false||/^no$/i.test(String(v))?false:null;
@@ -63,6 +77,17 @@ const roomExtras=rooms.map(x=>({...x,...Object.fromEntries(['observations','bedH
 const beds=f.camasRegulablesInforme;
 const bedDetails=Array.isArray(beds)&&beds.length&&beds.every(x=>known(x.numero)&&(Number(x.numero)===0||String(x.descripcion||'').trim()))?beds.filter(x=>Number(x.numero)>0).map(x=>x.descripcion+' ('+x.numero+'): '+[['electrica','Regulación eléctrica'],['pedal','Accionamiento mediante pedal'],['manual','Regulación manual']].map(([k,l])=>l+': '+(answer(x[k])??'Sin registrar')).concat('Nodos: '+(known(x.nodos)?x.nodos:'Sin registrar')).join('; ')).join('\n')||'Ninguna unidad registrada':null;
 return {
+servicio:String(f.unidad||'').trim()||null,
+servicios:forms.map(x=>String(x.unidad||'').trim()).filter(Boolean).join('; ')||null,
+horario_consultas:String(org.horarioConsultas??'').trim()||null,
+dias_utilizacion:count(org.diasUtilizacion)!==null&&Number(org.diasUtilizacion)<=7?Number(org.diasUtilizacion):null,
+accesos_diarios:accesos,
+personal_enfermeria:enfermeria,
+personal_auxiliar:geriatria,
+personal_celadores:otros,
+detalle_horarios_completos:scheduleDetails(schedule?.full),
+detalle_horarios_parciales:scheduleDetails(schedule?.partial),
+perfil_pacientes:profileItems.length?profileItems.map(item=>String(item).trim().replace(/\.+$/,'')).join('; '):'Sin perfiles adicionales registrados',
 auxiliares_enfermeria:enfermeria,
 auxiliares_geriatria:geriatria,
 otros_trabajadores_mmp:otros,
@@ -89,7 +114,7 @@ deficiencias_banos_wc:deficiencies(f.wcTypes,'description','units',[['space','Es
 deficiencias_ayudas_mayores:deficiencies(d.equiposAyudaDetalle,'tipo','numero',[['requisitos','Carencia de requisitos preliminares'],['paciente','Carencia de adaptabilidad al paciente'],['ambiente','Carencia de adaptabilidad al ambiente'],['mantenimiento','Carencia de mantenimiento']]),
 deficiencias_sillas_ruedas:deficiencies(chairs,'tipo','numero',[['brakes','Frenos inadecuados'],['arms','Reposabrazos inadecuados'],['back','Respaldo inadecuado'],['width','Anchura inadecuada']],false),
 deficiencias_sillas_complementarias:deficiencies(chairs,'tipo','numero',[['footrests','Reposapiés inadecuados'],['maintenance','Mantenimiento inadecuado']],false),
-pacientes_autonomos:numeric(p.autonomo),pacientes_encamados:numeric(p.encamado),pacientes_no_colaboradores_no_encamados:numeric(p.noColaborador),numero_banos_higiene:sum((f.bathTypes||[]).map(x=>x.units)),numero_banos_wc:sum((f.wcTypes||[]).map(x=>x.units)),numero_camas_regulables:sum((f.camasRegulablesInforme||[]).map(x=>x.numero)),listado_ayudas_higiene:list(hygieneItems,'tipo','numero'),numero_sillas_ruedas:chairs?sum(chairs.map(x=>x.numero)):null,meses_desde_formacion:numeric(f.ff_meses_formacion),personas_formadas:numeric(f.ff_personas_formadas),personas_informadas:numeric(f.ff_personas_informadas),unidad:f.unidad||null,horarios_turnos:horarios,dotacion_turnos:dotacion,op:known(f.op)?f.op:null,listado_sillas_ruedas:list(chairs,'tipo','numero'),movilizaciones_turnos:routines,empresa:f.empresa||null,centro:f.centroTrabajo||null,direccion:f.direccion||null,unidades:forms.map(x=>x.unidad).filter(Boolean).join('; ')||null,camas_estudio:sum(forms.map(x=>x.camas)),habitaciones_estudio:sum(forms.map(roomCount)),camas:known(f.camas)?f.camas:null,habitaciones:roomCount(f),tipos_habitaciones:list(rooms,'description','units'),banos_higiene:list(f.bathTypes,'description','units'),banos_wc:list(f.wcTypes,'description','units'),camas_regulables:list(f.camasRegulablesInforme,'descripcion','numero'),pacientes:sum([p.autonomo,p.colaborador,p.noColaborador,p.encamado]),nc:sum([p.noColaborador,p.encamado]),pc:known(p.colaborador)?p.colaborador:null,na:sum([p.colaborador,p.noColaborador,p.encamado]),listado_ayudas_mayores:list(d.equiposAyudaDetalle,'tipo','numero'),listado_ayudas_menores:list(minors,'tipo','numero'),horas_formacion:known(f.ff_horas_formacion)?f.ff_horas_formacion:null};
+pacientes_autonomos:autonomos,pacientes_encamados:null,pacientes_no_colaboradores_no_encamados:null,numero_banos_higiene:sum((f.bathTypes||[]).map(x=>x.units)),numero_banos_wc:sum((f.wcTypes||[]).map(x=>x.units)),numero_camas_regulables:sum((f.camasRegulablesInforme||[]).map(x=>x.numero)),listado_ayudas_higiene:list(hygieneItems,'tipo','numero'),numero_sillas_ruedas:chairs?sum(chairs.map(x=>x.numero)):null,meses_desde_formacion:numeric(f.ff_meses_formacion),personas_formadas:numeric(f.ff_personas_formadas),personas_informadas:numeric(f.ff_personas_informadas),unidad:f.unidad||null,horarios_turnos:horarios,dotacion_turnos:dotacion,op:known(f.op)?Number(Number(f.op).toFixed(3)):null,listado_sillas_ruedas:list(chairs,'tipo','numero'),movilizaciones_turnos:routines,empresa:f.empresa||null,centro:f.centroTrabajo||null,direccion:f.direccion||null,unidades:forms.map(x=>x.unidad).filter(Boolean).join('; ')||null,camas_estudio:sum(forms.map(x=>x.camas)),habitaciones_estudio:sum(forms.map(roomCount)),camas:known(f.camas)?f.camas:null,habitaciones:roomCount(f),tipos_habitaciones:list(rooms,'description','units'),banos_higiene:list(f.bathTypes,'description','units'),banos_wc:list(f.wcTypes,'description','units'),camas_regulables:list(f.camasRegulablesInforme,'descripcion','numero'),pacientes:accesos,nc,pc,na,listado_ayudas_mayores:list(d.equiposAyudaDetalle,'tipo','numero'),listado_ayudas_menores:list(minors,'tipo','numero'),horas_formacion:known(f.ff_horas_formacion)?f.ff_horas_formacion:null};
 }
 // Las líneas marcadas se omiten únicamente si el valor es un cero numérico confirmado.
 // Un valor desconocido conserva el texto y su aviso de dato pendiente.
@@ -101,17 +126,17 @@ function resolve(t,v){
   return known(v[m[1]])&&Number(v[m[1]])===0?[]:[line.slice(m[0].length)];
  }).join('\n'):source;
  const pending=[];
- const text=conditional.replace(/\{\{([a-z_]+)\}\}/g,(_,k)=>{if(!Object.hasOwn(v,k)||v[k]==null){pending.push(k);return '[Pendiente: '+k+']';}return String(v[k]);});
+ const text=conditional.replace(/\{\{([a-z_]+)\}\}/g,(_,k)=>{if(!Object.hasOwn(v,k)||v[k]==null){pending.push(k);return '[Pendiente: '+k+']';}return typeof v[k]==='number'?v[k].toLocaleString('es-ES',{useGrouping:false,maximumFractionDigits:10}):String(v[k]);});
  return {text,pending};
 }
 const cache=new Map();
 async function load(key,kind){
  if(key==='centro_unico'){
-  if(kind==='modelo')return await load('centro','modelo');
+  if(kind==='modelo')return [await load('centro','modelo'),await load('unidad','modelo')].filter(Boolean).join('\n\n');
   const center=splitTemplate(await load('centro','obligatorio')),unit=splitTemplate(await load('unidad','obligatorio'));
-  // No duplicar el total de personal: en un centro de una sola unidad ambos valores son iguales.
-  const general=[center.before,center.after].filter(Boolean).join('\n').replace(/^(?:\[\[OMITIR_SI_CERO:trabajadores_movilizacion_estudio\]\])?El conjunto de las unidades evaluadas dispone de \{\{trabajadores_movilizacion_estudio\}\} personas trabajadoras que realizan movilizaciones de residentes\.\s*$/m,'').trim();
-  const specific=[unit.before,unit.after].filter(Boolean).join('\n').replace(/de la unidad evaluada/g,'del centro').replace(/En la unidad evaluada/g,'En el centro');
+  // Para un único servicio, el nombre se muestra en su descripción específica, no como lista del centro.
+  const general=[center.before,center.after].filter(Boolean).join('\n').split(/\r?\n/).filter(line=>!line.includes('{{servicios}}')).join('\n').trim();
+  const specific=[unit.before,unit.after].filter(Boolean).join('\n');
   return [general,specific,center.mandatory||unit.mandatory?'[[REDACCION_OBLIGATORIA]]':'[[REDACCION_OPCIONAL]]'].filter(Boolean).join('\n\n');
  }
  const path='plantillas_texto/'+key+'/'+kind+'.txt';if(!cache.has(path)){const response=await fetch(path,{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar '+path);cache.set(path,(await response.text()).trim());}return cache.get(path);}
@@ -183,7 +208,7 @@ function mountPhotos(host,record,key){
    let reference;
    if(photo.imagen){
     const frame=document.createElement('div');frame.dataset.photoImage='';frame.className='mapo-photo-frame';
-    const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen))img.src=photo.imagen;img.alt='Fotografía de la unidad';frame.append(img);bindDrop(frame,photo);reference=frame;
+    const img=document.createElement('img');if(/^data:image\/(jpeg|png|webp);base64,/i.test(photo.imagen))img.src=photo.imagen;img.alt='Fotografía del servicio ambulatorio';frame.append(img);bindDrop(frame,photo);reference=frame;
    }else{
     const drop=button('Seleccionar o arrastrar imagen','secondary mapo-photo-drop');drop.dataset.photoImage='';drop.onclick=()=>input.click();bindDrop(drop,photo);reference=drop;
    }
@@ -203,7 +228,7 @@ function mountPhotos(host,record,key){
  add.onclick=()=>{addRow();status.textContent='';};
  panel.append(title,rows,add,status);host.append(panel);render();
 }
-const sectionNames={centro_unico:'Descripción del centro',centro:'Descripción general del centro',unidad:'Descripción específica de la unidad',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
+const sectionNames={centro_unico:'Descripción del centro',centro:'Descripción general del centro',unidad:'Descripción específica del servicio ambulatorio',frecuencia:'Frecuencia de movilizaciones',instalaciones:'Instalaciones',equipos:'Ayudas mayores',menores:'Ayudas menores',sillas:'Sillas de ruedas',formacion:'Formación'};
 function sectionKeys(forms){return Object.keys(sectionNames).filter(k=>forms.length<=1?!['centro','unidad'].includes(k):k!=='centro_unico');}
 const justifiable=new Set(['banos_higiene','banos_wc','camas_regulables','horas_formacion']);
 function justifiedValues(vals,record){const out={...vals};for(const [k,v] of Object.entries(record.justificaciones||{}))if(justifiable.has(k)&&Object.hasOwn(out,k)&&out[k]==null&&typeof v==='string'&&v.trim())out[k]='No procede ('+v.trim()+')';return out;}
@@ -233,7 +258,7 @@ async function validate(forms){
   const f=forms[i],vals=values(f,forms);
   for(const key of sectionKeys(forms)){
    if(key==='centro'&&i!==0)continue;
-   const record=recordFor(f,key),where=(['centro','centro_unico'].includes(key)?'Centro':f.unidad||'Unidad '+(i+1))+' / '+sectionNames[key];
+   const record=recordFor(f,key),where=(['centro','centro_unico'].includes(key)?'Centro':f.unidad||'Servicio '+(i+1))+' / '+sectionNames[key];
    const effective=justifiedValues(vals,record),template=await load(key,'obligatorio'),parts=splitTemplate(template),required=resolve(template,effective),optional=resolve(record.texto||'',effective);
    if(parts.mandatory&&!String(record.texto||'').trim())errors.push({unit:i,key,message:where+': debe redactar el texto obligatorio.'});
    if(/\bxxx\b/i.test(String(record.texto||'')))errors.push({unit:i,key,message:where+': sustituya los marcadores XXX por datos reales.'});
@@ -267,7 +292,7 @@ function mount(host,key,f,legacyKey){
  const modelView=document.createElement('div');modelView.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;padding:12px;border:1px solid #ccd5df;border-radius:6px;margin:8px 0;user-select:text';
  const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Añadir texto modelo completo';
  const modelHelp=document.createElement('button');modelHelp.type='button';modelHelp.className='help-trigger';modelHelp.textContent='?';modelHelp.setAttribute('aria-label','Ayuda sobre el texto modelo');modelHelp.setAttribute('aria-expanded','false');
- const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.id='help_modelo_'+key;modelHelp.dataset.help='modelo_'+key;modelHelp.setAttribute('aria-controls',modelHelpBox.id);modelHelpBox.textContent="Seleccione y copie un fragmento, o añada el ejemplo completo. Los modelos de texto todavía proceden de hospitalización: revise y adapte las referencias a pacientes, consultas y hospital de día antes de utilizarlos.";
+ const modelHelpBox=document.createElement('div');modelHelpBox.className='help-popover';modelHelpBox.hidden=true;modelHelpBox.id='help_modelo_'+key;modelHelp.dataset.help='modelo_'+key;modelHelp.setAttribute('aria-controls',modelHelpBox.id);modelHelpBox.textContent="Seleccione y copie un fragmento o añada el ejemplo completo. Sustituya los marcadores XXX y adapte cada afirmación a los datos observados del servicio ambulatorio. Los modelos son orientativos, no datos del estudio.";
  modelHelp.onclick=()=>{modelHelpBox.hidden=!modelHelpBox.hidden;modelHelp.setAttribute('aria-expanded',String(!modelHelpBox.hidden));};
  const modelHeader=document.createElement('div');modelHeader.hidden=true;modelHeader.style.display='none';
  modelHeader.style.cssText='display:none;margin:10px 0';const controls=document.createElement('div');controls.className='step-title-row';controls.append(summary,modelHelp,modelHelpBox);modelHeader.append(controls,modelPanel);

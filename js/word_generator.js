@@ -1653,15 +1653,7 @@ async function descriptiveBlocks(f,forms=[f]){
   const parts=engine.splitTemplate(await engine.load(key,'obligatorio'));
   const before=engine.resolve(parts.before,vals).text,after=engine.resolve(parts.after,vals).text;
   let block=before?para(run(before)):'';
-  // Los perfiles son una descripción automática del centro o de esta unidad.
-  // No se muestran opciones sin marcar ni se duplican en la descripción general multiunidad.
-  if(key===(forms.length<=1?'centro_unico':'unidad')){
-   const profiles=window.MAPOPatientProfiles?.reportItems(f)||[];
-   if(profiles.length){
-    block+=para(run(forms.length<=1?'En la residencia se atiende a personas con diversas patologías:':'En la unidad se atiende a personas con diversas patologías:'));
-    block+=profiles.map(item=>para(run('• '+item))).join('');
-   }
-  }
+  // Los perfiles se incorporan mediante la misma plantilla automática que se muestra en pantalla.
   if(record.html){
    const doc=new DOMParser().parseFromString(record.html,'text/html');
    function inline(n,b=false,i=false){if(n.nodeType===3)return run(engine.resolve(n.textContent,vals).text,b,i);if(n.nodeType!==1)return '';if(n.tagName==='BR')return '<w:r><w:br/></w:r>';return Array.from(n.childNodes).map(c=>inline(c,b||['B','STRONG'].includes(n.tagName),i||['I','EM'].includes(n.tagName))).join('');}
@@ -1714,7 +1706,7 @@ async function insertDescriptiveBlocks(xml,f,forms=[f]){
   if(!marker){if(block)throw Error('No se encuentra el apartado descriptivo '+key+' en la plantilla Word.');continue;}
   xml=xml.slice(0,marker.index)+block+xml.slice(marker.index+marker[0].length);
  }
- const title=forms.length>1?'Descripción específica de la unidad':'Descripción del centro';
+ const title=forms.length>1?'Descripción específica del servicio ambulatorio':'Descripción del centro';
  return xml.replace(/<w:t([^>]*)>Factores organizativos<\/w:t>/,'<w:t$1>'+title+'</w:t>');
 }
 async function generate(template,providedData,keepPlanning=false,studyForms=null){

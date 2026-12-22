@@ -1,0 +1,3 @@
+Se describen las tareas habituales de movilización y transferencia de pacientes no autónomos en el servicio ambulatorio, por turno y según el grado de colaboración.
+[[REDACCION_OBLIGATORIA]]
+Levantamiento total manual (LTM); levantamiento total con ayuda (LTA); levantamiento parcial manual (LPM); levantamiento parcial con ayuda (LPA).

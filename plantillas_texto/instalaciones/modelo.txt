@@ -1,0 +1,7 @@
+Salas de consulta:
+El servicio dispone de XXX salas de consulta, distribuidas en XXX tipos según sus características. Para cada tipo indicar número de unidades, espacio libre para la utilización de ayudas, camilla de exploración fija o regulable, barras laterales, necesidad de elevar manualmente una sección de la camilla, altura del asiento del sillón y anchura de la puerta: XXX. Describir obstáculos y dificultades de acceso o maniobra observados.
+
+Habitaciones de hospital de día (solo si existen):
+Se dispone de XXX habitaciones, agrupadas en XXX tipos. Para cada tipo indicar número de unidades, espacio a ambos lados de la cama y a los pies, necesidad de elevación manual de una sección, hueco entre cama y suelo y altura del sillón: XXX. Indicar las características relevantes del mobiliario y de las ayudas utilizadas.
+Si no existen habitaciones, indicarlo expresamente. Si el servicio no dispone de consultas, describir únicamente los espacios de hospital de día.
+Los baños, cuando resulte relevante, se describen como información complementaria sin formar parte de la puntuación del ambiente ambulatorio.

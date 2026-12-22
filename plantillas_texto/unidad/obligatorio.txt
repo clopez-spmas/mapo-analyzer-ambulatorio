@@ -1,0 +1,10 @@
+Servicio ambulatorio objeto de evaluación: {{servicio}}.
+Horario de funcionamiento de las consultas o del hospital de día: {{horario_consultas}}. Días de utilización por semana: {{dias_utilizacion}}.
+El promedio diario es de {{accesos_diarios}} accesos al servicio, de los que {{na}} corresponden a pacientes no autónomos (NA): {{nc}} no colaboradores (NC) y {{pc}} parcialmente colaboradores (PC).
+Perfil de los pacientes atendidos: {{perfil_pacientes}}.
+El personal que realiza MMP se distribuye en las siguientes categorías: enfermería ({{personal_enfermeria}}), personal auxiliar ({{personal_auxiliar}}) y celadores ({{personal_celadores}}). Total registrado por categorías: {{trabajadores_movilizacion}}. Personal con limitaciones para MMP: {{trabajadores_limitacion}}.
+Horarios de referencia de los turnos: {{horarios_turnos}}.
+Horarios de jornada completa: {{detalle_horarios_completos}}.
+Horarios de presencia parcial: {{detalle_horarios_parciales}}.
+Número equivalente de personas trabajadoras que realizan MMP en 24 horas (Op): {{op}}.
+[[REDACCION_OPCIONAL]]
