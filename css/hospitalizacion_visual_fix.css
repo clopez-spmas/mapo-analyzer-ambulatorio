@@ -1,0 +1,520 @@
+/* Ajustes visuales de Hospitalización: pacientes y sillas de ruedas. */
+
+/* Pacientes: alinea los campos de número en las cuatro tarjetas aunque el texto descriptivo tenga distinta longitud. */
+.patient-list {
+  align-items: stretch;
+}
+
+.patient-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.patient-card > p {
+  line-height: 1.45;
+  margin-top: 8px;
+  margin-bottom: 18px;
+}
+
+.patient-card > label {
+  margin-top: auto;
+}
+
+.patient-card .patient-count {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Sillas de ruedas: estos estilos quedan aislados para no modificar la tabla de movilizaciones. */
+.wheelchair-table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.wheelchair-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.wheelchair-table th,
+.wheelchair-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.wheelchair-table th {
+  background: #edf2f7;
+  color: #2d3748;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.wheelchair-table th:first-child,
+.wheelchair-table td:first-child {
+  width: 30%;
+  text-align: left;
+}
+
+.wheelchair-table th:nth-child(2),
+.wheelchair-table td:nth-child(2) {
+  width: 14%;
+}
+
+.wheelchair-table th:nth-child(3),
+.wheelchair-table td:nth-child(3),
+.wheelchair-table th:nth-child(4),
+.wheelchair-table td:nth-child(4),
+.wheelchair-table th:nth-child(5),
+.wheelchair-table td:nth-child(5),
+.wheelchair-table th:nth-child(6),
+.wheelchair-table td:nth-child(6) {
+  width: 9%;
+}
+
+.wheelchair-table th:last-child,
+.wheelchair-table td:last-child {
+  width: 8%;
+}
+
+.wheelchair-table td label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wheelchair-table .wc-criterion {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.wheelchair-table .wc-count {
+  width: 100%;
+  min-width: 75px;
+  padding: 9px 10px;
+}
+
+.wheelchair-table .wc-score {
+  font-weight: 700;
+  text-align: center;
+}
+
+.wheelchair-table .mob-source {
+  display: block;
+  margin-top: 3px;
+  color: #718096;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.wheelchair-table .mob-section td {
+  padding: 9px 8px;
+  background: #f7fafc;
+  color: #005a9c;
+  font-weight: 700;
+  text-align: left;
+}
+
+@media (max-width: 900px) {
+  .patient-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* MOVILIZACIONES
+   La tabla ocupa siempre todo el ancho disponible del formulario.
+   No se fuerza un ancho mínimo y no se crea scroll horizontal para leer las tareas. */
+.mob-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  margin-top: 18px;
+  padding-bottom: 4px;
+}
+
+.mob-table {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0 !important;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: auto !important;
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mob-table th,
+.mob-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.mob-table th {
+  background: #edf2f7;
+  color: #2d3748;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mob-table th:first-child,
+.mob-table td:first-child {
+  width: 80%;
+  text-align: left;
+}
+
+.mob-table th:nth-child(2),
+.mob-table td:nth-child(2) {
+  width: 20%;
+  min-width: 105px;
+  text-align: center;
+}
+
+.mob-table .mob-task-name {
+  display: block;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.mob-table .mob-source {
+  display: block;
+  margin: 7px 0 0;
+  color: #718096;
+  font-size: .82rem;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.mob-table .mob-count {
+  display: block;
+  box-sizing: border-box;
+  width: 82px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 9px 8px;
+  text-align: center;
+}
+
+.mob-table tbody tr:not(.mob-section) {
+  min-height: 64px;
+}
+
+.mob-table .mob-section td {
+  padding: 11px 16px;
+  background: #f7fafc;
+  color: #005a9c;
+  font-weight: 700;
+  text-align: left;
+  border-bottom: 1px solid #d8e0e8;
+}
+
+.mob-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* El bloque de botones queda siempre debajo de la tabla, nunca al lado. */
+.mob-table-wrap + .actions {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  clear: both;
+}
+
+.mob-table-wrap + .actions button {
+  flex: 0 0 auto;
+  white-space: normal;
+}
+
+.mobilization-navigation {
+  width: 100%;
+  max-width: 100%;
+}
+
+.mobilization-turn-buttons,
+.mobilization-option-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.mobilization-option-grid {
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+}
+
+.mobilization-option-grid .module-hub-item {
+  min-height: 95px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mobilization-option-grid .module-hub-item small {
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+@media (max-width: 900px) {
+  .mobilization-turn-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .mobilization-option-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mob-table th,
+  .mob-table td {
+    padding: 12px 10px;
+  }
+
+  .mob-table th:first-child,
+  .mob-table td:first-child {
+    width: auto;
+  }
+
+  .mob-table th:nth-child(2),
+  .mob-table td:nth-child(2) {
+    width: 105px;
+    min-width: 105px;
+  }
+
+  .mob-table .mob-count {
+    width: 76px;
+  }
+}
+
+
+/* MOVILIZACIONES: el formulario completo debe ocupar una sola fila.
+   El problema no estaba en el ancho de las columnas de la tabla, sino en
+   que sus elementos hermanos podían quedar distribuidos lateralmente. */
+#formContainer.mobilization-host {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+#formContainer.mobilization-host .mobilization-screen {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+#formContainer.mobilization-host .step-title-row,
+#formContainer.mobilization-host .mob-table-wrap,
+#formContainer.mobilization-host .mob-table-wrap + .actions,
+#formContainer.mobilization-host #mobSummary {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  box-sizing: border-box;
+}
+
+#formContainer.mobilization-host .mob-table-wrap + .actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  clear: both !important;
+  float: none !important;
+  margin-top: 14px !important;
+}
+
+#formContainer.mobilization-host #mobSummary {
+  display: block !important;
+  clear: both !important;
+  float: none !important;
+  margin-top: 14px !important;
+}
+
+#formContainer.mobilization-host .mob-table {
+  display: table !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+/* Alineación uniforme de los 16 campos de Identificación de la unidad. */
+#formContainer .mapo-identification-grid{align-items:start;}
+#formContainer .mapo-identification-grid > label{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:0;}
+#formContainer .mapo-identification-grid .mapo-field-label{display:block;min-height:2.85em;line-height:1.4;}
+#formContainer .mapo-identification-grid > label > input{width:100%;box-sizing:border-box;margin-top:0;flex-shrink:0;}
+#formContainer .mapo-identification-grid > label > small{line-height:1.35;}
+@media(max-width:720px){#formContainer .mapo-identification-grid .mapo-field-label{min-height:0;margin-bottom:6px;}}
+
+/* Registro de sillas: una fila real por tipo, sin solapamientos. */
+#formContainer .wheelchair-table-wrap{display:block;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
+#formContainer .wheelchair-table{width:100%;min-width:1420px;table-layout:fixed;border-collapse:collapse;}
+#formContainer .wheelchair-table th,#formContainer .wheelchair-table td{box-sizing:border-box;padding:10px 9px;vertical-align:middle;text-align:left;overflow-wrap:normal;white-space:normal;border-bottom:1px solid #dbe3ec;}
+#formContainer .wheelchair-table th{white-space:normal;line-height:1.3;font-size:.88rem;}
+#formContainer .wheelchair-table th:nth-child(1){width:260px;}
+#formContainer .wheelchair-table th:nth-child(2){width:135px;}
+#formContainer .wheelchair-table th:nth-child(n+3):nth-child(-n+6){width:135px;}
+#formContainer .wheelchair-table th:nth-child(7),#formContainer .wheelchair-table th:nth-child(8){width:155px;}
+#formContainer .wheelchair-table th:nth-child(9){width:110px;}
+#formContainer .wheelchair-table tbody tr:not(.mob-section){display:table-row;}
+#formContainer .wheelchair-table td label{display:flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;font-weight:400;}
+#formContainer .wheelchair-table td label input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:0;}
+#formContainer .wheelchair-table td .wc-count,#formContainer .wheelchair-table td .wc-custom-name,#formContainer .wheelchair-table td .wc-extra{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+#formContainer .wheelchair-table td .wc-extra{font-size:.86rem;padding:8px 5px;}
+#formContainer .wheelchair-table .mob-section td{background:#eff4f9;font-weight:700;color:#005a9c;}
+/* Otros registros: cada tipo de habitación, WC o baño permanece en su propia tarjeta vertical. */
+#formContainer .registry-list{display:flex;flex-direction:column;align-items:stretch;gap:16px;}
+#formContainer .registry-list>.registry-card{display:block;width:100%;min-width:0;flex:none;}
+
+/* Controles visibles para consultar todas las columnas de sillas. */
+#formContainer .wheelchair-scroll-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;background:#f1f6fb;border:1px solid #d5e2ef;border-radius:8px;}
+#formContainer .wheelchair-scroll-controls span{flex:1 1 310px;font-size:.9rem;color:#38546b;}
+#formContainer .wheelchair-scroll-controls button{flex:0 0 auto;}
+#formContainer .wheelchair-table-wrap{overflow-x:scroll!important;overflow-y:hidden!important;scrollbar-width:auto;scrollbar-color:#678aad #edf2f7;border:1px solid #d7e1eb;border-radius:8px;}
+#formContainer .wheelchair-table-wrap::-webkit-scrollbar{height:14px;}
+#formContainer .wheelchair-table-wrap::-webkit-scrollbar-thumb{background:#678aad;border:3px solid #edf2f7;border-radius:8px;}
+#formContainer .wheelchair-table{min-width:1580px!important;}
+#formContainer .wheelchair-table th:nth-child(7),#formContainer .wheelchair-table th:nth-child(8){width:195px;}
+#formContainer .wheelchair-table th:nth-child(9){width:120px;}
+
+/* Vista compacta sin desplazamiento horizontal: nueve columnas visibles. */
+#formContainer .wheelchair-table-wrap{width:100%!important;max-width:100%!important;overflow:visible!important;border:0!important;}
+#formContainer .wheelchair-table{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important;}
+#formContainer .wheelchair-table th,#formContainer .wheelchair-table td{padding:7px 4px!important;font-size:clamp(.67rem,.83vw,.83rem)!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:middle!important;}
+#formContainer .wheelchair-table th:nth-child(1){width:21%!important;}
+#formContainer .wheelchair-table th:nth-child(2){width:10%!important;}
+#formContainer .wheelchair-table th:nth-child(3),#formContainer .wheelchair-table th:nth-child(4),#formContainer .wheelchair-table th:nth-child(5),#formContainer .wheelchair-table th:nth-child(6){width:9%!important;}
+#formContainer .wheelchair-table th:nth-child(7),#formContainer .wheelchair-table th:nth-child(8){width:12%!important;}
+#formContainer .wheelchair-table th:nth-child(9){width:9%!important;}
+#formContainer .wheelchair-table td label{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;white-space:normal!important;font-size:inherit!important;}
+#formContainer .wheelchair-table .wc-count,#formContainer .wheelchair-table .wc-custom-name,#formContainer .wheelchair-table .wc-extra{width:100%!important;max-width:100%!important;min-width:0!important;padding:5px 2px!important;font-size:inherit!important;}
+#formContainer .wheelchair-table .wc-extra{white-space:normal!important;text-overflow:clip!important;}
+#formContainer .wheelchair-table .mob-source{font-size:.7rem;}
+
+/* Perfil de pacientes: sexta tarjeta, independiente del cálculo MAPO. */
+#formContainer .patient-list.patient-five-grid{grid-auto-rows:auto;}
+#formContainer .patient-profile-card{padding:18px;gap:8px;min-width:0;}
+#formContainer .patient-profile-options{display:grid;gap:8px;}
+#formContainer .patient-profile-option{display:flex;flex-direction:row;align-items:flex-start;gap:8px;font-weight:400;line-height:1.35;cursor:pointer;}
+#formContainer .patient-profile-option input{appearance:auto;flex:0 0 17px;width:17px;height:17px;margin:2px 0 0;accent-color:#0078d4;cursor:pointer;}
+#formContainer .patient-profile-option span{min-width:0;overflow-wrap:break-word;}
+#formContainer .patient-profile-other-row{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+#formContainer .patient-profile-other-row .patient-profile-option{flex:0 0 auto;align-items:center;}
+#formContainer #patientProfileOther{flex:1 1 72px;width:0;min-width:72px;height:34px;padding:5px 7px;font-size:.9rem;}
+
+/* Ayudas de pacientes en la capa modal del navegador: no modifican la cuadrícula. */
+#formContainer .patient-help-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);border:1px solid #d5e0eb;border-radius:12px;padding:0;background:#fff;color:#2d3748;box-shadow:0 16px 48px rgba(31,50,73,.24);overflow:auto;}
+#formContainer .patient-help-dialog::backdrop{background:rgba(30,48,68,.42);}
+#formContainer .patient-help-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f2f7fb;padding:14px 20px;border-bottom:1px solid #dbe5ed;z-index:1;}
+#formContainer .patient-help-header h3{margin:0;font-size:1.08rem;color:#005a9c;line-height:1.35;}
+#formContainer .patient-help-close{flex:0 0 34px;width:34px;height:34px;padding:0;border:1px solid #c7d7e5;border-radius:50%;background:#fff;color:#005a9c;font-size:24px;line-height:1;}
+#formContainer .patient-help-close:hover{background:#e2eef7;}
+#formContainer .patient-help-close:focus-visible{outline:2px solid #0078d4;outline-offset:2px;}
+#formContainer .patient-help-content{padding:18px 22px 22px;line-height:1.55;font-size:.95rem;}
+#formContainer .patient-help-content p{margin:0 0 14px;}
+#formContainer .patient-help-content p:last-child{margin-bottom:0;}
+#formContainer .patient-help-content li+li{margin-top:7px;}
+
+/* Cuatro categorías de movilización en la misma tabla, sin desplazamiento horizontal. */
+#formContainer .mob-turn-btn[aria-pressed="true"]{background:#0078d4;color:#fff;border-color:#0078d4;}
+#formContainer .mob-turn-heading{margin:18px 0 10px;color:#005a9c;}
+#formContainer .mob-turn-table{table-layout:fixed!important;width:100%;min-width:0!important;}
+#formContainer .mob-turn-table thead th{width:15.5%;padding:10px 6px;text-align:center;line-height:1.35;font-size:.92rem;}
+#formContainer .mob-turn-table thead th:first-child{width:38%;text-align:left;padding-left:14px;}
+#formContainer .mob-turn-table thead th span{display:block;}
+#formContainer .mob-turn-table thead th span+span{font-weight:500;}
+#formContainer .mob-turn-table tbody th{width:38%;background:#fff;text-align:left;font-weight:600;padding:11px 14px;vertical-align:middle;overflow-wrap:anywhere;}
+#formContainer .mob-turn-table td{width:15.5%;padding:10px 6px;text-align:center;min-width:0;}
+#formContainer .mob-turn-table td .mob-count{width:min(86px,100%);min-width:0;max-width:100%;padding:8px 5px;}
+#formContainer .mob-turn-table .mob-section td,#formContainer .mob-turn-table .mob-empty-custom td{width:100%;text-align:left;padding:10px 14px;}
+#formContainer .mob-custom-fields{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+#formContainer .mob-custom-fields .mob-custom-name{min-width:0;width:100%;font-weight:400;}
+#formContainer .mob-custom-fields button{font-size:.77rem;padding:5px 8px;}
+@media(max-width:700px){
+ #formContainer .mob-turn-table,#formContainer .mob-turn-table tbody{display:block;width:100%;overflow:visible;}
+ #formContainer .mob-turn-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+ #formContainer .mob-turn-table tbody tr:not(.mob-section):not(.mob-empty-custom){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;border-bottom:1px solid #d8e0e8;}
+ #formContainer .mob-turn-table tbody th{display:block;grid-column:1/-1;width:100%;padding:5px 2px;border:0;}
+ #formContainer .mob-turn-table tbody td[data-mob-column]{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;padding:6px 2px;border:0;background:#f8fafc;border-radius:6px;}
+ #formContainer .mob-turn-table td[data-mob-column]::before{content:attr(data-mob-column);font-size:.75rem;line-height:1.25;color:#405970;text-align:center;}
+ #formContainer .mob-turn-table .mob-section,#formContainer .mob-turn-table .mob-empty-custom{display:block;}
+ #formContainer .mob-turn-table .mob-section td,#formContainer .mob-turn-table .mob-empty-custom td{display:block;}
+}
+
+/* Patrón uniforme de fotografía y descripción para todos los registros del informe. */
+#formContainer .mapo-photo-grid,.mapo-photo-grid{margin:16px 0 0;min-width:0;}
+.mapo-photo-grid h4{margin:0 0 10px;color:#005a9c;}
+.mapo-photo-head,.mapo-photo-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;}
+.mapo-photo-head span{text-align:center;font-weight:600;padding:3px 8px;}
+.mapo-photo-row{border:1px solid #cbd5e0;border-top:0;align-items:start;background:#fff;}
+.mapo-photo-head+.mapo-photo-row{border-top:1px solid #cbd5e0;}
+.mapo-photo-row+.mapo-photo-row{border-top:none;}
+.mapo-photo-cell{min-width:0;padding:12px;box-sizing:border-box;}
+.mapo-photo-cell+.mapo-photo-cell{border-left:1px solid #cbd5e0;}
+.mapo-photo-drop,.mapo-photo-caption{width:100%;min-width:0;box-sizing:border-box;border:1px dashed #0078d4;border-radius:8px;margin:0;}
+.mapo-photo-drop{display:flex;align-items:center;justify-content:center;min-height:85px;text-align:center;color:#005a9c;background:#fff;padding:10px;font-weight:700;}
+.mapo-photo-drop:hover,.mapo-photo-drag{background:#eaf4ff!important;}
+.mapo-photo-caption{display:block;min-height:85px;resize:none;overflow:hidden;padding:12px;font:inherit;line-height:1.5;color:inherit;background:#fff;text-align:left;}
+.mapo-photo-caption:placeholder-shown{padding-top:27px;padding-bottom:27px;text-align:center;}
+.mapo-photo-caption::placeholder{font-weight:700;color:#005a9c;opacity:1;}
+.mapo-photo-frame{display:flex;justify-content:center;align-items:center;width:100%;min-width:0;min-height:160px;padding:8px;border:1px solid #d5e0eb;border-radius:8px;background:#f7fafc;}
+.mapo-photo-frame img{display:block;max-width:100%;max-height:240px;object-fit:contain;}
+.mapo-photo-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding:0 12px 12px;align-items:stretch;}
+.mapo-photo-actions>button,.mapo-photo-image-actions{width:100%;min-width:0;}
+.mapo-photo-image-actions{display:flex;gap:8px;}
+.mapo-photo-image-actions button{flex:1;min-width:0;}
+.mapo-photo-add{display:block;margin:0;}
+.mapo-photo-grid [role="status"]:empty{display:none;}
+@media(max-width:600px){
+ .mapo-photo-cell{padding:7px;}
+ .mapo-photo-drop,.mapo-photo-caption{font-size:.84rem;padding-left:5px;padding-right:5px;}
+ .mapo-photo-actions{gap:10px;padding:0 7px 7px;}
+ .mapo-photo-actions button{font-size:.78rem;padding:8px 4px;overflow-wrap:anywhere;}
+ .mapo-photo-image-actions{flex-wrap:wrap;}
+}
+
+/* Movilizaciones personalizadas: descripción y cantidades en la misma línea. */
+@media(min-width:701px){
+ #formContainer .mob-turn-table tr[data-custom="true"]>th,
+ #formContainer .mob-turn-table tr[data-custom="true"]>td{vertical-align:top;padding-top:10px;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-name,
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-count{box-sizing:border-box;height:42px;margin:0 auto;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields button{margin:0;}
+}
+
+/* Revisión de textos: casilla y etiqueta juntas, en la misma línea. */
+#formContainer [data-text-template] .mapo-text-reviewed{display:inline-flex;flex-direction:row;align-items:center;justify-content:flex-start;align-self:flex-start;gap:8px;width:fit-content;max-width:100%;margin:12px 0 0;padding:4px 0;cursor:pointer;}
+#formContainer [data-text-template] .mapo-text-reviewed input[type=checkbox]{appearance:auto;box-sizing:border-box;flex:0 0 20px;width:20px;height:20px;min-width:20px;margin:0;padding:0;accent-color:#005a9c;cursor:pointer;}
