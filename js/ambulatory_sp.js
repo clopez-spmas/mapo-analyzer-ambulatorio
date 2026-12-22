@@ -66,7 +66,7 @@
    '<p id="sp'+kind+'GroupSummary" class="schedule-preview" role="status"></p>'+
    '<div class="mob-table-wrap st-table-wrap"><table class="mob-table mob-turn-table st-table"><thead><tr><th scope="col">Tarea de movilización</th>'+columns.map(t=>'<th scope="col"><span>'+t.split(' — ')[0]+'</span><span>'+t.split(' — ')[1]+'</span></th>').join('')+'</tr></thead><tbody>'+tasks.map(([id,name])=>row(id,name,d.tasks[id])).join('')+'<tr class="mob-section"><td colspan="5">Otras movilizaciones parciales</td></tr>'+d.custom.map(x=>row(x.id,x.name,x.counts,true)).join('')+'</tbody></table></div>'+
    '<div class="actions"><button type="button" id="addSP'+kind+'Task">Añadir otra movilización</button></div><p id="sp'+kind+'TaskWarning" class="st-warning" role="status" hidden></p>'+
-   '<p class="small">Registro en pruebas: los recuentos ponderados y el cálculo de exposición todavía no están vinculados a esta tabla.</p>'+
+   '<p class="small">Los recuentos ponderados y el cálculo de exposición no están disponibles en esta tabla.</p>'+
    '';
   host.querySelector('#sp'+kind+'HelpBtn').onclick=()=>{const help=host.querySelector('#sp'+kind+'Help');help.hidden=!help.hidden;host.querySelector('#sp'+kind+'HelpBtn').setAttribute('aria-expanded',String(!help.hidden));};
   host.addEventListener('input',refresh);
