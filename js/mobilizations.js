@@ -107,12 +107,17 @@ function refreshAmbulatoryCounts(){
  const fmt=n=>n===undefined?'—':n.toLocaleString('es-ES',{maximumFractionDigits:10});
  host.replaceChildren();
  const h=document.createElement('h3');h.textContent='Recuento diario de movilizaciones';host.append(h);
- const table=document.createElement('table');table.className='mob-table';
- for(const [label,keys] of [['ST — NC','ABCD'],['SP — PC','EFGH'],['SP — NC','XZWK']]){
- const row=table.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;row.append(th);
- for(const k of keys)row.insertCell().textContent=k+' = '+fmt(x.columns[k]);
+ const table=document.createElement('table');table.className='mob-table';table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;text-align:center';
+ const cg=document.createElement('colgroup');for(let i=0;i<5;i++){const c=document.createElement('col');c.style.width=i===0?'32%':'17%';cg.append(c);}table.append(cg);
+ const head=table.createTHead().insertRow();for(const label of ['Tipo de movilización','Grupo 1 · Manual','Grupo 1 · Con ayudas','Grupo 2 · Manual','Grupo 2 · Con ayudas']){const th=document.createElement('th');th.scope='col';th.textContent=label;th.style.cssText='padding:10px 6px;white-space:normal;text-align:center;font-size:0.85rem';head.append(th);}
+ const body=table.createTBody();
+ for(const [label,keys] of [['Totales · NC','ABCD'],['Parciales · PC','EFGH'],['Parciales · NC','XZWK']]){
+ const row=body.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;th.style.cssText='width:auto;padding:12px;text-align:left;white-space:normal';row.append(th);
+ for(const k of keys){const td=row.insertCell();td.style.cssText='padding:10px 4px;text-align:center;white-space:nowrap';const small=document.createElement('span');small.textContent=k;small.style.cssText='display:block;font-size:.75rem;color:#526577';const value=document.createElement('strong');value.textContent=fmt(x.columns[k]);value.style.cssText='display:block;font-size:1.15rem;font-variant-numeric:tabular-nums';td.append(small,value);}
  }
  host.append(table);
- const p=document.createElement('p');p.className='schedule-preview';p.textContent=x.errors.length?x.errors.join(' '):['ST','LTA','SP','LPA','STP'].map(k=>k+' = '+fmt(x[k])).join(' · ');host.append(p);
+ if(x.errors.length){const p=document.createElement('p');p.className='schedule-preview st-warning';p.textContent=x.errors.join(' ');host.append(p);return;}
+ const summary=document.createElement('div');summary.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:16px';
+ for(const [key,label] of [['ST','Totales'],['LTA','Totales con ayudas'],['SP','Parciales'],['LPA','Parciales con ayudas'],['STP','Total diario']]){const card=document.createElement('div');card.style.cssText='border:1px solid #d5e0e8;border-radius:8px;padding:12px;text-align:center;background:'+(key==='STP'?'#e1eef6':'#f5f8fa');const name=document.createElement('div');name.textContent=key+' · '+label;name.style.cssText='font-size:.8rem;color:#36566d';const value=document.createElement('strong');value.textContent=fmt(x[key]);value.style.cssText='display:block;font-size:1.5rem;color:#075780;margin-top:5px;font-variant-numeric:tabular-nums';card.append(name,value);summary.append(card);}host.append(summary);
 }
 window.MAPOAmbulatoryCounts={calculate:ambulatoryCounts,refresh:refreshAmbulatoryCounts};
