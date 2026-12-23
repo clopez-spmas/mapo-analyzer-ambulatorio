@@ -11,6 +11,7 @@ function appContext(){
   append(...children){this.children.push(...children);}
   replaceChildren(...children){this.children=children;}
   addEventListener(){}
+  setAttribute(name,value){(this.attributes??={})[name]=value;}
   createTHead(){return this.addElement();}
   createTBody(){return this.addElement();}
   insertRow(){return this.addElement();}
@@ -63,6 +64,7 @@ test('FST y FSP muestran dos decimales sin modificar los resultados ni los datos
   const box=context.document.getElementById('ambFactorValues');
   box.replaceChildren();
   vm.runInContext(`renderAmbulatoryEquipmentFactor({title:'Factor',custom:'ambulatory${factor}'})`,context);
+  assert.equal(elements.get('ambFactorValues').className,'patient-summary-grid amb-summary-grid');
   assert.equal(elements.get('ambFactorValues').children[2].children[1].textContent,expected);
  }
  assert.equal(JSON.stringify(data),before);
@@ -79,7 +81,11 @@ test('Totales ponderados y texto del informe mantienen precisión en origen',()=
  context.document.getElementById('ambulatoryCounts');
  context.MAPOAmbulatoryCounts.refresh();
  const summary=elements.get('ambulatoryCounts').children.at(-1);
+ assert.equal(summary.className,'patient-summary-grid amb-summary-grid');
  assert.equal(summary.children[3].children[1].textContent,'0,67');
+ const table=elements.get('ambulatoryCounts').children[1].children[0];
+ assert.equal(table.className,'mob-table mob-turn-table ambulatory-counts-table');
+ assert.equal(table.children[1].children[0].children[1].attributes['data-mob-column'],'Grupo 1 · Manual');
  assert.equal(context.MAPOAmbulatoryCounts.calculate(data).LPA,2/3);
  const resolved=context.MAPOTextTemplates.resolve('OP: {{op}}',{op:10/3});
  assert.equal(resolved.text,'OP: 3,33');

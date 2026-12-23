@@ -52,16 +52,30 @@ function calculateAmbulatoryEquipmentFactor(kind,form=formData){
  const percentage=100*aided/total;
  return {total,aided,percentage,level:percentage>=90?'Irrelevante':kind==='FST'&&percentage>=50?'Media':'Alta',errors:[]};
 }
+// Resúmenes compactos como los de Pacientes de Hospitalización.
+function renderAmbulatorySummaryCards(host,items){
+ host.className='patient-summary-grid amb-summary-grid';host.replaceChildren();
+ for(const [label,value,level] of items){
+  const card=document.createElement('div');
+  const title=document.createElement('strong');title.className='amb-summary-label';title.textContent=label;
+  const result=document.createElement('strong');result.className='amb-summary-value';result.textContent=value;
+  if(level)result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[level]||'');
+  card.append(title,result);host.append(card);
+ }
+}
 function renderAmbulatoryEquipmentFactor(step){
  const kind=step.custom==='ambulatoryFST'?'FST':'FSP', st=kind==='FST', x=calculateAmbulatoryEquipmentFactor(kind);
  const host=document.getElementById('formContainer');
- host.innerHTML='<div class="step-title-row"><h3>'+step.title+'</h3></div><section class="registry-card"><p>Porcentaje de levantamientos '+(st?'totales':'parciales')+' con ayudas ('+(st?'ATTPERST':'ATTPERSP')+')</p><p><strong>'+(st?'ATTPERST = LTA / ST × 100':'ATTPERSP = LPA / SP × 100')+'</strong></p><div id="ambFactorValues"></div><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr><th>Porcentaje con ayudas</th><th>Inadecuación ergonómica</th></tr></thead><tbody>'+(st?'<tr><td>Inferior al 50 %</td><td>Alta</td></tr><tr><td>Desde el 50 % hasta menos del 90 %</td><td>Media</td></tr>':'<tr><td>Inferior al 90 %</td><td>Alta</td></tr>')+'<tr><td>Igual o superior al 90 %</td><td>Irrelevante</td></tr></tbody></table></section>';
+ host.innerHTML='<div class="step-title-row"><h3>'+step.title+'</h3></div><section class="registry-card bath-registry-card"><p>Porcentaje de levantamientos '+(st?'totales':'parciales')+' con ayudas ('+(st?'ATTPERST':'ATTPERSP')+')</p><p><strong>'+(st?'ATTPERST = LTA / ST × 100':'ATTPERSP = LPA / SP × 100')+'</strong></p><div id="ambFactorValues"></div><div class="mob-table-wrap"><table class="mob-table amb-criteria-table"><thead><tr><th scope="col">Porcentaje con ayudas</th><th scope="col">Inadecuación ergonómica</th></tr></thead><tbody>'+(st?'<tr><td>Inferior al 50 %</td><td>Alta</td></tr><tr><td>Desde el 50 % hasta menos del 90 %</td><td>Media</td></tr>':'<tr><td>Inferior al 90 %</td><td>Alta</td></tr>')+'<tr><td>Igual o superior al 90 %</td><td>Irrelevante</td></tr></tbody></table></div></section>';
  const box=document.getElementById('ambFactorValues');
- if(x.errors.length){box.textContent='Revise Tareas de movilización: '+x.errors.join(' ');return;}
+ if(x.errors.length){box.className='schedule-preview st-warning';box.textContent='Revise Tareas de movilización: '+x.errors.join(' ');return;}
  const fmt=formatMapoNumber;
- box.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0';
- for(const [label,value] of [[st?'ST — Suma de levantamientos totales':'SP — Suma de levantamientos parciales',fmt(x.total)],[st?'LTA — Levantamientos totales con ayudas':'LPA — Levantamientos parciales con ayudas',fmt(x.aided)],[st?'ATTPERST':'ATTPERSP',x.percentage===null?'No procede':fmt(x.percentage)+' %'],['Inadecuación ergonómica',x.level||'No procede']]){
- const card=document.createElement('div');card.style.cssText='padding:14px;border:1px solid #d5e0e8;border-radius:8px;background:#f5f8fa;text-align:center';const l=document.createElement('div');l.textContent=label;const v=document.createElement('strong');v.textContent=value;v.style.cssText='display:block;font-size:1.3rem;margin-top:8px;color:'+(label==='Inadecuación ergonómica'?({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'#526577'):'#075780');card.append(l,v);box.append(card);}
+ renderAmbulatorySummaryCards(box,[
+  [st?'ST — Suma de levantamientos totales':'SP — Suma de levantamientos parciales',fmt(x.total)],
+  [st?'LTA — Levantamientos totales con ayudas':'LPA — Levantamientos parciales con ayudas',fmt(x.aided)],
+  [st?'ATTPERST':'ATTPERSP',x.percentage===null?'No procede':fmt(x.percentage)+' %'],
+  ['Inadecuación ergonómica',x.level||'No procede',x.level]
+ ]);
 }
 window.MAPOAmbulatoryEquipment={calculate:calculateAmbulatoryEquipmentFactor};
 
@@ -113,7 +127,7 @@ function renderAmbulatoryRegistrySection(key,spec,d,host,refresh,rerender){
   field(config.description,'text',row.name,v=>row.name=v);
   field('Número de unidades','number',row.units,v=>row.units=v===''?null:Number(v));card.append(fields);
   const questions=document.createElement('div');questions.className='registry-questions';
-  spec.forEach(([label,weight],j)=>questions.append(ambChoice(label+' ('+(weight?String(weight).replace('.',','):'Descriptivo')+')',row.flags[j],v=>{row.flags[j]=v;refresh();},true)));
+  spec.forEach(([label,weight],j)=>questions.append(ambChoice(label+' ('+(weight?String(weight).replace('.',','):'Descriptivo')+')',row.flags[j],v=>{row.flags[j]=v;refresh();})));
   card.append(questions);
   // Conservar la fotografía de este tipo, con botones del estilo común.
   const photo=document.createElement('input');photo.type='file';photo.accept='image/*';photo.hidden=true;
@@ -132,7 +146,8 @@ function renderAmbulatoryRegistrySection(key,spec,d,host,refresh,rerender){
 }
 function renderAmbulatoryFB(){
  const d=formData.ambulatoryFB||(formData.ambulatoryFB={}),host=document.getElementById('formContainer');host.replaceChildren();
- const h=document.createElement('h3');h.textContent='Factor camilla/silla de ruedas (FB)';host.append(h);
+ const heading=document.createElement('div');heading.className='step-title-row';
+ const h=document.createElement('h3');h.textContent='Factor camilla/silla de ruedas (FB)';heading.append(h);host.append(heading);
  const result=document.createElement('div');result.className='schedule-preview';
  function refresh(){const x=calculateAmbulatoryFB();result.textContent=x.errors.length?x.errors.join(' '):'PMCLL = '+formatMapoNumber(x.PMCLL)+' · PMSR = '+formatMapoNumber(x.PMSR)+' · SRCLL = '+formatMapoNumber(x.SRCLL)+' · Inadecuación ergonómica: '+(x.level||'No procede');result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
  for(const [key,spec] of Object.entries(ambFBSpecs))renderAmbulatoryRegistrySection(key,spec,d,host,refresh,renderAmbulatoryFB);
@@ -153,7 +168,8 @@ function calculateAmbulatoryFA(form=formData){
 }
 function renderAmbulatoryFA(){
  const d=formData.ambulatoryFA||(formData.ambulatoryFA={}),host=document.getElementById('formContainer');host.replaceChildren();
- const h=document.createElement('h3');h.textContent='Factor ambiente/entorno (FA)';host.append(h);
+ const heading=document.createElement('div');heading.className='step-title-row';
+ const h=document.createElement('h3');h.textContent='Factor ambiente/entorno (FA)';heading.append(h);host.append(heading);
  const result=document.createElement('div');result.className='schedule-preview';
  function refresh(){const x=calculateAmbulatoryFA();result.textContent=x.errors.length?x.errors.join(' '):'PMA = '+formatMapoNumber(x.PMA,'No procede')+' · PMH = '+formatMapoNumber(x.PMH,'No procede')+' · PMAMB = '+formatMapoNumber(x.PMAMB,'No procede')+' · Inadecuación ergonómica: '+(x.level||'No procede');result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
  for(const [key,spec] of Object.entries(ambFASpecs))renderAmbulatoryRegistrySection(key,spec,d,host,refresh,renderAmbulatoryFA);
@@ -174,11 +190,22 @@ function calculateAmbulatoryFF(form=formData){
 }
 function renderAmbulatoryFF(){
  const d=formData.ambulatoryFF||(formData.ambulatoryFF={}),host=document.getElementById('formContainer');host.replaceChildren();
- const h=document.createElement('h3');h.textContent='Factor formación (FF)';host.append(h);
- const panel=document.createElement('div');panel.className='question-list';host.append(panel);
- const result=document.createElement('div');result.className='registry-card';
+ const heading=document.createElement('div');heading.className='step-title-row';
+ const h=document.createElement('h3');h.textContent='Factor formación (FF)';heading.append(h);host.append(heading);
+ // Mismo contenedor y recuadros que las fichas de Baños, FB y FA.
+ const section=document.createElement('section');section.className='registry-card bath-registry-card';
+ const panel=document.createElement('div');panel.className='registry-questions room-question-grid amb-formation-questions';section.append(panel);host.append(section);
+ const result=document.createElement('div');result.className='schedule-preview';
  function refresh(){const x=calculateAmbulatoryFF();result.textContent=x.errors.length?x.errors.join(' '):'Cobertura de formación: '+formatMapoNumber(x.coverage)+' % · Cobertura de información/entrenamiento: '+formatMapoNumber(x.infoCoverage)+' % · Inadecuación ergonómica: '+x.level;result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
- function field(key,label,type,integer=false){if(type==='bool'){panel.append(ambChoice(label,d[key],v=>{d[key]=v;renderAmbulatoryFF();}));return;}const l=document.createElement('label');l.style.cssText='display:block;margin:12px 0';l.textContent=label;let el;if(type==='bool'){el=document.createElement('select');for(const [v,t] of [['','Sin indicar'],['yes','Sí'],['no','No']]){const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o);}el.value=d[key]===true?'yes':d[key]===false?'no':'';el.onchange=()=>{d[key]=el.value===''?null:el.value==='yes';renderAmbulatoryFF();};}else{el=document.createElement('input');el.type='number';el.min='0';el.step=integer?'1':'any';el.value=d[key]??'';el.oninput=()=>{d[key]=el.value===''?null:Number(el.value);refresh();};}l.append(el);panel.append(l);}
+ function field(key,label,type,integer=false){
+  if(type==='bool'){panel.append(ambChoice(label,d[key],v=>{d[key]=v;renderAmbulatoryFF();}));return;}
+  const card=document.createElement('div');
+  const l=document.createElement('label');
+  const title=document.createElement('strong');title.textContent=label;
+  const el=document.createElement('input');el.type='number';el.min='0';el.step=integer?'1':'any';el.value=d[key]??'';
+  el.oninput=()=>{d[key]=el.value===''?null:Number(el.value);refresh();};
+  l.append(title,el);card.append(l);panel.append(card);
+ }
  field('total','Número total de personas trabajadoras del servicio','number',true);
  field('training','¿Se ha realizado formación específica en MMP?','bool');
  if(d.training){field('months','¿Hace cuántos meses?','number');field('hours','¿Cuántas horas por persona trabajadora?','number');field('trained','¿A cuántas personas trabajadoras?','number',true);field('adequate','¿La formación se ha realizado mediante un curso adecuado?','bool');}
@@ -191,24 +218,16 @@ function renderAmbulatoryFF(){
 window.MAPOAmbulatoryFF={calculate:calculateAmbulatoryFF};
 
 let ambChoiceId=0;
-function ambChoice(label,value,change,registry=false){
- if(registry){
-  const card=document.createElement('div');
-  const title=document.createElement('strong');title.textContent=label;
-  const choices=document.createElement('div');choices.className='choice-row';
-  const name='amb-choice-'+(++ambChoiceId);
-  for(const [v,t] of [[true,'Sí'],[false,'No']]){
-   const l=document.createElement('label');l.className='choice';
-   const input=document.createElement('input');input.type='radio';input.name=name;input.value=v?'yes':'no';input.checked=value===v;
-   input.onchange=()=>{if(input.checked)change(v);};
-   l.append(input,document.createTextNode(' '+t));choices.append(l);
-  }
-  card.append(title,choices);return card;
- }
- const card=document.createElement('div');card.className='question-card';card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
- const title=document.createElement('div');title.className='question-label';title.textContent=label;title.style.flex='1 1 240px';
- const choices=document.createElement('div');choices.className='choice-row';choices.style.cssText='display:flex;gap:10px;align-items:center;flex:none';
+function ambChoice(label,value,change){
+ const card=document.createElement('div');
+ const title=document.createElement('strong');title.textContent=label;
+ const choices=document.createElement('div');choices.className='choice-row';
  const name='amb-choice-'+(++ambChoiceId);
- for(const [v,t] of [[true,'Sí'],[false,'No']]){const l=document.createElement('label');l.className='choice';l.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:76px;border:1px solid #cbd5df;border-radius:8px;padding:8px 12px;cursor:pointer';const input=document.createElement('input');input.type='radio';input.name=name;input.value=v?'yes':'no';input.checked=value===v;input.style.cssText='width:18px;height:18px;margin:0;flex:none';input.onchange=()=>{if(input.checked)change(v);};l.append(input,document.createTextNode(t));choices.append(l);}
+ for(const [v,t] of [[true,'Sí'],[false,'No']]){
+  const l=document.createElement('label');l.className='choice';
+  const input=document.createElement('input');input.type='radio';input.name=name;input.value=v?'yes':'no';input.checked=value===v;
+  input.onchange=()=>{if(input.checked)change(v);};
+  l.append(input,document.createTextNode(' '+t));choices.append(l);
+ }
  card.append(title,choices);return card;
 }

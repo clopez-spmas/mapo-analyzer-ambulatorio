@@ -508,11 +508,17 @@
 /* Movilizaciones personalizadas: descripción y cantidades en la misma línea. */
 @media(min-width:701px){
  #formContainer .mob-turn-table tr[data-custom="true"]>th,
- #formContainer .mob-turn-table tr[data-custom="true"]>td{vertical-align:top;padding-top:10px;}
+ #formContainer .mob-turn-table tr[data-custom="true"]>td,
+ #formContainer .st-table tr[data-st-custom="true"]>th,
+ #formContainer .st-table tr[data-st-custom="true"]>td{vertical-align:top;padding-top:10px;}
  #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-name,
- #formContainer .mob-turn-table tr[data-custom="true"] .mob-count{box-sizing:border-box;height:42px;margin:0 auto;}
- #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;}
- #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields button{margin:0;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-count,
+ #formContainer .st-table tr[data-st-custom="true"] .mob-custom-name,
+ #formContainer .st-table tr[data-st-custom="true"] .mob-count{box-sizing:border-box;height:42px;margin:0 auto;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields,
+ #formContainer .st-table tr[data-st-custom="true"] .mob-custom-fields{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:7px;}
+ #formContainer .mob-turn-table tr[data-custom="true"] .mob-custom-fields button,
+ #formContainer .st-table tr[data-st-custom="true"] .mob-custom-fields button{margin:0;}
 }
 
 /* Revisión de textos: casilla y etiqueta juntas, en la misma línea. */
@@ -531,3 +537,15 @@
 #formContainer .st-table th:nth-child(2),#formContainer .st-table td:nth-child(2){min-width:0;}
 #formContainer .st-table tr[data-st-custom] th .mob-custom-name{width:100%;}
 @media(max-width:720px){#formContainer .st-nc-groups{grid-template-columns:repeat(3,minmax(0,1fr));}#formContainer .st-group-label.st-nc-total{align-items:center;text-align:center;padding-left:6px;}#formContainer .st-table-wrap{overflow-x:auto;}#formContainer .st-table{min-width:0!important;}}
+
+/* Adaptaciones de Ambulatorio sobre las clases de Hospitalización. */
+#formContainer .amb-summary-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0;}
+#formContainer .amb-summary-grid>div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:8px;min-width:0;}
+#formContainer .amb-summary-label{font-size:.9rem;line-height:1.4;}
+#formContainer .amb-summary-value{display:block;color:#005a9c;font-size:1.15rem;font-variant-numeric:tabular-nums;}
+#formContainer .amb-criteria-table th:first-child,#formContainer .amb-criteria-table td:first-child{width:65%;}
+#formContainer .amb-criteria-table th:nth-child(2),#formContainer .amb-criteria-table td:nth-child(2){width:35%;text-align:left;}
+#formContainer .amb-count-code{display:block;font-size:.8rem;color:#405970;}
+#formContainer .amb-formation-questions>div>label{flex:1;min-width:0;justify-content:space-between;gap:8px;}
+#formContainer .amb-formation-questions input[type=number]{width:100%;min-width:0;}
+@media(min-width:721px){#formContainer .ambulatory-counts-table tbody tr{height:64px;}}

@@ -80,3 +80,51 @@ test('FB y FA reutilizan la jerarquía de Baños y conservan la edición de cada
   assert.equal(vm.runInContext(`formData.${custom}.${key2}.length`,context),1);
  }
 });
+
+test('FF usa los mismos recuadros de Baños y mantiene sus campos condicionales y cálculo',()=>{
+ const {context,host,walk}=setup();
+ vm.runInContext("formData={};selectedStudy='hospitalizacion';currentStep=0;MAPO_STUDIES={hospitalizacion:{title:'Prueba',steps:[{custom:'ambulatoryFF'}]}};renderStep()",context);
+ function panel(){
+  const section=walk(host).find(n=>n.className==='registry-card bath-registry-card');
+  assert.ok(section);
+  const grid=section.children[0];
+  assert.ok(grid.className.split(' ').includes('registry-questions'));
+  return grid;
+ }
+ function answer(label,value){
+  const card=panel().children.find(n=>n.children[0]?.textContent===label);
+  assert.ok(card,'No se encuentra '+label);
+  assert.equal(card.children[0].tagName,'STRONG');
+  assert.equal(card.children[1].className,'choice-row');
+  const input=card.children[1].children[value?0:1].children[0];input.checked=true;input.onchange();
+ }
+ function number(label,value){
+  const card=panel().children.find(n=>n.children[0]?.children?.[0]?.textContent===label);
+  assert.ok(card,'No se encuentra '+label);
+  const input=card.children[0].children[1];assert.equal(input.type,'number');input.value=String(value);input.oninput();
+ }
+ const d=()=>vm.runInContext('formData.ambulatoryFF',context);
+ assert.equal(panel().children.length,5);
+ number('Número total de personas trabajadoras del servicio',10);
+ answer('¿Se ha realizado formación específica en MMP?',true);
+ assert.equal(panel().children.length,9);
+ number('¿Hace cuántos meses?',12);
+ number('¿Cuántas horas por persona trabajadora?',6);
+ number('¿A cuántas personas trabajadoras?',8);
+ answer('¿La formación se ha realizado mediante un curso adecuado?',true);
+ answer('¿Se ha realizado entrenamiento en el uso de equipos?',true);
+ answer('¿Se ha entregado información mediante material informativo relativo a MMP?',false);
+ number('Número de personas trabajadoras que recibieron información o entrenamiento (sin duplicidades)',9);
+ answer('¿Se ha realizado la evaluación de la eficacia de la formación/información?',false);
+ assert.equal(context.MAPOAmbulatoryFF.calculate({ambulatoryFF:d()}).coverage,80);
+ assert.equal(context.MAPOAmbulatoryFF.calculate({ambulatoryFF:d()}).infoCoverage,90);
+ assert.equal(context.MAPOAmbulatoryFF.calculate({ambulatoryFF:d()}).level,'Irrelevante');
+ assert.match(walk(host).find(n=>n.className==='schedule-preview').textContent,/80,00 %.*90,00 %/);
+ vm.runInContext('renderStep()',context);
+ const training=panel().children[1].children[1].children[0].children[0];assert.equal(training.checked,true);
+ answer('¿Se ha realizado formación específica en MMP?',false);
+ assert.equal(panel().children.length,6);
+ assert.equal(d().trained,8); // Los datos originales se conservan al ocultar el bloque.
+ assert.equal(context.MAPOAmbulatoryFF.calculate({ambulatoryFF:d()}).coverage,0);
+ assert.equal(context.MAPOAmbulatoryFF.calculate({ambulatoryFF:d()}).level,'Alta');
+});
