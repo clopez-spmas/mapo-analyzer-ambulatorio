@@ -36,14 +36,53 @@ function calculate(form){
  const FSP=window.MAPOAmbulatoryEquipment.calculate('FSP',data);
  const ATTPERST=FST.percentage,ATTPERSP=FSP.percentage;
  const exposure=classify({na,nc,ST,SP,ATTPERST,ATTPERSP});
+ // Word, esquema resumen: frecuencia diaria por persona trabajadora (Op).
+ // Un denominador nulo justificado no se convierte en cero ni en infinito.
+ const F=op>0?STP/op:null;
+ if(F!==null&&!Number.isFinite(F))throw Error('Personas trabajadoras / turnos: revise Op; no se puede calcular una frecuencia válida.');
  const FB=window.MAPOAmbulatoryFB.calculate(data),FA=window.MAPOAmbulatoryFA.calculate(data),FF=window.MAPOAmbulatoryFF.calculate(data);
  const notes=[];
  if(accesses===0&&(missing(form.nc)||missing(form.pc)))notes.push('Sin accesos de pacientes: NC y PC son necesariamente 0.');
  if(ST===0)notes.push(nc===0?'ATTPERST y FST: no proceden porque no hay pacientes NC.':'ATTPERST y FST: no proceden; ausencia de levantamientos totales confirmada.');
  if(SP===0)notes.push(na===0?'ATTPERSP y FSP: no proceden porque no hay pacientes NA.':'ATTPERSP y FSP: no proceden; ausencia de levantamientos parciales confirmada.');
- if(STP===0&&op==null)notes.push('Op no es necesario para estimar la exposición cuando no hay movilizaciones.');
- return {model:MODEL,...exposure,accesses,nc,pc,na,op,ST,SP,LTA,LPA,STP,ATTPERST,ATTPERSP,FST,FSP,FB,FA,FF,notes};
+ if(F===null)notes.push('Frecuencia (F): no procede porque no hay movilizaciones y no se dispone de un Op positivo.');
+ return {model:MODEL,...exposure,accesses,nc,pc,na,op,ST,SP,LTA,LPA,STP,F,ATTPERST,ATTPERSP,FST,FSP,FB,FA,FF,notes};
 }
 const isResult=r=>r?.model===MODEL&&['Ausente','Irrelevante','Medio','Alto'].includes(r.nivel);
-window.MAPOAmbulatoryExposure=Object.freeze({calculate,classify,isResult,MODEL});
+// El Word establece la prioridad relativa por exposición y, dentro del mismo
+// nivel, por STP. Recalcular siempre desde los datos de cada servicio.
+const LEVEL_ORDER={Alto:3,Medio:2,Irrelevante:1,Ausente:0};
+// Evitar desempates espurios por el error de representación binaria de un
+// mismo recuento decimal. No redondear a la precisión de presentación.
+function compareSTP(a,b){
+ const delta=a-b;
+ return Math.abs(delta)<=4*Number.EPSILON*Math.max(Math.abs(a),Math.abs(b))?0:delta;
+}
+function prioritySummary(rooms){
+ if(!Array.isArray(rooms))throw Error('No hay servicios ambulatorios para comparar.');
+ const norm=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('es');
+ // El estudio multiservicio corresponde a un único centro. No comparar si los
+ // datos identificativos explícitos muestran centros o direcciones diferentes.
+ const different=['centroTrabajo','direccion'].some(key=>new Set(rooms.map(r=>norm(r.formData?.[key])).filter(Boolean)).size>1);
+ const entries=rooms.map((room,index)=>{
+  const name=String(room.name||room.formData?.unidad||'Servicio '+(index+1));
+  try{return {index,name,result:calculate(room.formData),error:null,priority:null};}
+  catch(e){return {index,name,result:null,error:e.message,priority:null};}
+ });
+ const pending=entries.filter(e=>!e.result),valid=entries.filter(e=>e.result);
+ const eligible=valid.filter(e=>e.result.nivel!=='Ausente');
+ // No se inventa un desempate con F, factores ergonómicos ni orden de captura.
+ // Los empates conservan el mismo número de prioridad.
+ if(!different&&rooms.length>1){
+  eligible.sort((a,b)=>LEVEL_ORDER[b.result.nivel]-LEVEL_ORDER[a.result.nivel]||compareSTP(b.result.STP,a.result.STP));
+  let position=0,previous=null;
+  for(const entry of eligible){
+   if(!previous||entry.result.nivel!==previous.result.nivel||compareSTP(entry.result.STP,previous.result.STP)!==0)position++;
+   entry.priority=position;previous=entry;
+  }
+ }
+ const ordered=different?entries:[...eligible,...valid.filter(e=>e.result.nivel==='Ausente'),...pending];
+ return {entries:ordered,total:rooms.length,pending:pending.length,provisional:pending.length>0,comparable:!different&&rooms.length>1,centerMismatch:different};
+}
+window.MAPOAmbulatoryExposure=Object.freeze({calculate,classify,isResult,prioritySummary,MODEL});
 })();

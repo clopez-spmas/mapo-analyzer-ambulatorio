@@ -30,10 +30,14 @@
  async function saveMultiStudy(){const data=snapshotMulti();if(!data)throw Error('Abra un estudio antes de guardar.');await window.MAPOStudyIO.saveJson(data,'MAPO_estudio_multi_sala.json');}
  async function loadMultiStudyFile(file){try{const d=JSON.parse(await file.text());if(d?.format!=='MAPO Analyzer Multi-Room Study'||!Array.isArray(d.rooms))throw Error('El archivo no es un estudio MAPO multi-sala válido.');state.rooms=d.rooms.map((r,i)=>({name:r.name||`Servicio ${i+1}`,formData:r.formData||{},currentStep:(d.study==='hospitalizacion'&&Number(d.schemaVersion||1)<4?(Number(d.schemaVersion||1)===3?(Number(r.currentStep)||0)+((Number(r.currentStep)||0)>=9?1:0):([0,2,5,14,7,1,3,4,6,8,10,11,12,13,15][(Number(r.currentStep)||0)+(Number(d.schemaVersion||1)<2&&Number(r.currentStep)>0?5:0)]??0)):(Number(r.currentStep)||0)),lastResult:r.lastResult||null}));state.active=Math.max(0,Math.min(state.rooms.length-1,Number(d.active)||0));state.study=d.study||null;if(state.study==='hospitalizacion'){selectedStudy=state.study;state.rooms.forEach(r=>{r.lastResult=window.MAPOStudyIO?.refreshCalculatedResult?.(r.formData,r.lastResult)||null;});}if(state.study){restoreCurrentRoom();if(state.study==='hospitalizacion')openHospitalDashboard();else renderModuleHub();window.MAPOBackup?.newSession(d);}else{show('roomSetup',true);renderNames(state.rooms.length);prepareRoomSetup();}}catch(e){const x=$('error');if(x){x.textContent=e.message;x.hidden=false;}}}
 
- // La exposición ambulatoria no admite el índice global de Hospitalización.
+ // Comparación cualitativa de servicios, sin sumar índices o promediar exposiciones.
+ function prioritySummary(){
+  if(state.study!=='hospitalizacion')throw Error('Seleccione un estudio de servicios ambulatorios.');
+  return window.MAPOAmbulatoryExposure.prioritySummary(state.rooms);
+ }
  function globalMAPO(){
-  throw Error('No procede un índice MAPO global multiplicativo en servicios ambulatorios. La priorización por exposición y STP se adaptará en el siguiente punto.');
+  throw Error('No procede un índice MAPO global multiplicativo en servicios ambulatorios. Consulte la prioridad de intervención por nivel de exposición y STP.');
  }
 
- window.MAPOMultiRoom={snapshotMulti,state,openStudySetup,prepareRoomSetup,beginSelectedStudy,setStudyType,saveMultiStudy,loadMultiStudyFile,switchRoom,previousStep,nextStep,renderNames,renderModuleHub,openModule,openHospitalDashboard,syncCurrentRoom,restoreCurrentRoom,globalMAPO};
+ window.MAPOMultiRoom={snapshotMulti,state,openStudySetup,prepareRoomSetup,beginSelectedStudy,setStudyType,saveMultiStudy,loadMultiStudyFile,switchRoom,previousStep,nextStep,renderNames,renderModuleHub,openModule,openHospitalDashboard,syncCurrentRoom,restoreCurrentRoom,prioritySummary,globalMAPO};
 })();

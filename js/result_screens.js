@@ -34,16 +34,23 @@ function openScreen(id,after){const el=$(id);if(!el)return false;hideAll();revea
 function showMultiRoomHub(){
  const mr=window.MAPOMultiRoom,s=mr?.state;if(!s||!Array.isArray(s.rooms)||s.rooms.length<=1)return showResult();
  const hub=$('multiRoomResultsHub');if(!hub)return false;
- const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- hub.innerHTML='<div class="section-heading"><div><h2>Resultados del estudio multiservicio</h2><p>Seleccione un servicio para consultar su nivel de exposición.</p></div></div><div class="multi-room-results-list">'+s.rooms.map((r,i)=>{
-  const result=r.lastResult,has=window.MAPOAmbulatoryExposure.isResult(result);
-  return '<div class="multi-room-result-card"><h3>Servicio '+(i+1)+': '+esc(r.name)+'</h3><p>'+(has?'<strong>Nivel de exposición: '+esc(result.nivel)+'</strong> · STP: '+formatMapoNumber(result.STP):'Pendiente de cálculo.')+'</p><div class="actions"><button type="button" data-mr-result="'+i+'" '+(has?'':'disabled')+'>Ver resultado</button></div></div>';
- }).join('')+'</div><div class="actions"><button type="button" class="secondary" id="multiRoomResultsBack">← Volver a accesos directos</button></div>';
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let summary;
+ try{mr.syncCurrentRoom?.();summary=mr.prioritySummary();}
+ catch(e){window.MAPODialog.alert(e.message);return false;}
+ const fmt=v=>formatMapoNumber(v,'No procede');
+ const status=summary.centerMismatch?'No se asignan prioridades: revise la identificación del centro y la dirección de cada servicio. La comparación solo es aplicable dentro de un mismo centro.':summary.pending===summary.total?'No se puede establecer la prioridad: todos los servicios están pendientes de cálculo.':summary.provisional?'Orden provisional: '+summary.pending+' de '+summary.total+' servicios están pendientes de cálculo. La prioridad definitiva requiere evaluar todos los servicios.':summary.entries.every(e=>e.result?.nivel==='Ausente')?'No procede establecer una prioridad de intervención: todos los servicios presentan exposición ausente.':'Orden de intervención: primero el nivel de exposición y, dentro del mismo nivel, mayor STP. Los empates conservan la misma prioridad.';
+ hub.innerHTML='<div class="section-heading"><div><h2>Prioridad de intervención preventiva</h2><p>Resultados del estudio multiservicio</p></div></div><p class="schedule-preview">'+esc(status)+'</p><div class="mob-table-wrap"><table class="mapo-report-table mapo-result-table"><thead><tr><th scope="col">Prioridad</th><th scope="col">Servicio ambulatorio</th><th scope="col">Exposición</th><th scope="col">STP</th><th scope="col">Op</th><th scope="col">F</th><th scope="col">Acción</th></tr></thead><tbody>'+summary.entries.map(entry=>{
+  const r=entry.result,i=entry.index;
+  const priority=!r?'Pendiente':r.nivel==='Ausente'?'No procede':summary.centerMismatch?'No asignada':String(entry.priority??'No asignada');
+  const error=entry.error?'<p class="small">'+esc(entry.error)+'</p>':'';
+  return '<tr><td><strong>'+esc(priority)+'</strong></td><th scope="row">'+esc(entry.name)+error+'</th><td>'+(r?esc(r.nivel):'Pendiente')+'</td><td>'+(r?fmt(r.STP):'—')+'</td><td>'+(r?fmt(r.op):'—')+'</td><td>'+(r?fmt(r.F):'—')+'</td><td><button type="button" class="secondary" '+(r?'data-mr-result':'data-mr-review')+'="'+i+'">'+(r?'Ver resultado':'Revisar datos')+'</button></td></tr>';
+ }).join('')+'</tbody></table></div><p class="small">STP: operaciones de movilización de pacientes no autónomos. F = STP / Op: frecuencia diaria por persona trabajadora. F y los demás factores orientan las medidas preventivas, no son desempates automáticos.</p>';
  hub.querySelectorAll('[data-mr-result]').forEach(b=>b.onclick=()=>openRoomResult(Number(b.dataset.mrResult)));
- hub.querySelector('#multiRoomResultsBack').onclick=backToAccess;
+ hub.querySelectorAll('[data-mr-review]').forEach(b=>b.onclick=()=>{if(selectRoom(Number(b.dataset.mrReview)))backToAccess();});
  return openScreen('multiRoomResultsHub');
 }
-function showGlobalMAPO(){return pending('La priorización multiservicio se adaptará en el siguiente punto.');}
+function showGlobalMAPO(){return showMultiRoomHub();}
 function pending(message){window.MAPODialog.alert(message||'Función pendiente de adaptación a servicios ambulatorios.');return false;}
 function selectRoom(i){const mr=window.MAPOMultiRoom,s=mr?.state;if(!s||!s.rooms?.[i])return false;s.active=i;mr.restoreCurrentRoom?.();return true;}
 function roomLabel(r,i){return r?.name?.trim()||('Sala '+(i+1));}
@@ -54,9 +61,10 @@ function addRoomSwitcher(host,onChange){
   const box=document.createElement('div');
   box.id='resultRoomSwitcher';
   box.className='schedule-preview result-room-switcher';
-  box.innerHTML='<strong>Servicio en consulta</strong><label>Seleccionar servicio ambulatorio <select id="resultRoomSelector" aria-label="Seleccionar servicio ambulatorio"></select></label><p class="small">Puede cambiar de servicio sin volver a la pantalla anterior.</p>';
+  box.innerHTML='<strong>Servicio en consulta</strong><label>Seleccionar servicio ambulatorio <select id="resultRoomSelector" aria-label="Seleccionar servicio ambulatorio"></select></label><div class="actions"><button type="button" class="secondary" id="showServicePriorities">Ver prioridad de intervención</button></div>';
   const heading=host.querySelector('.section-heading');
   if(heading)heading.insertAdjacentElement('afterend',box);else host.insertBefore(box,host.firstChild);
+  box.querySelector('#showServicePriorities').onclick=showMultiRoomHub;
   const sel=box.querySelector('#resultRoomSelector');
   sel.innerHTML=s.rooms.map((r,i)=>'<option value="'+i+'" '+(i===s.active?'selected':'')+'>'+String(roomLabel(r,i)).replace(/[&<>\"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[x]))+'</option>').join('');
   sel.addEventListener('change',()=>{

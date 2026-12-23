@@ -5,7 +5,18 @@ const $=id=>document.getElementById(id),pct=v=>v==null?'No procede':formatMapoNu
 function getResult(){const r=window.MAPOReportState?.().result;return window.MAPOAmbulatoryExposure?.isResult(r)?r:null;}
 const value=v=>formatMapoNumber(v,'No procede');
 const factor=x=>x?.errors?.length?'Pendiente de completar':x?.level||'No procede';
-function resultHtml(r){
+function getPriorityContext(result){
+ const mr=window.MAPOMultiRoom,s=mr?.state;
+ if(!Array.isArray(s?.rooms)||s.rooms.length<=1)return {value:'No procede — servicio único',note:''};
+ try{
+  const summary=mr.prioritySummary(),entry=summary.entries.find(e=>e.index===s.active);
+  if(result.nivel==='Ausente')return {value:'No procede — exposición ausente',note:''};
+  if(summary.centerMismatch)return {value:'No asignada',note:'Revise la identificación del centro y la dirección de los servicios antes de establecer una prioridad conjunta.'};
+  if(!entry||entry.priority==null)return {value:'Pendiente',note:'Revise el resultado del servicio para la asignación de prioridad.'};
+  return {value:String(entry.priority)+(summary.provisional?' (provisional)':''),note:summary.provisional?'Prioridad relativa provisional: quedan '+summary.pending+' servicios pendientes de cálculo.':''};
+ }catch(e){return {value:'Pendiente',note:'No se pudo determinar la prioridad relativa del estudio.'};}
+}
+function resultHtml(r,priority){
  const rows=[
  ['Nivel de exposición','Criterio de exposición según el Word',r.nivel],
  ['Accesos/día','Número de accesos de pacientes/día',value(r.accesses)],
@@ -13,6 +24,7 @@ function resultHtml(r){
  ['NC','Número de accesos de pacientes no colaboradores',value(r.nc)],
  ['PC','Número de accesos de pacientes parcialmente colaboradores',value(r.pc)],
  ['Op','Número de personas trabajadoras presentes en las 24 horas',value(r.op)],
+ ['F','Frecuencia de movilizaciones de pacientes (ST + SP) / Op — por persona trabajadora y día',value(r.F)],
  ['ST','Número de levantamientos totales',value(r.ST)],
  ['LTA','Levantamientos totales con ayudas',value(r.LTA)],
  ['ATTPERST','Porcentaje de levantamientos totales con ayudas',pct(r.ATTPERST)],
@@ -22,6 +34,7 @@ function resultHtml(r){
  ['ATTPERSP','Porcentaje de levantamientos parciales con ayudas',pct(r.ATTPERSP)],
  ['FSP','Factor equipamiento para levantamiento parcial',factor(r.FSP)],
  ['STP','Operaciones de movilización de pacientes no autónomos',value(r.STP)],
+ ['Prioridad de intervención','Orden relativo por nivel de exposición y STP dentro del mismo centro',priority.value],
  ['SRCLL','Puntuación media de inadecuación de sillas de ruedas y camillas',r.FB.errors.length?'Pendiente de completar':value(r.FB.SRCLL)],
  ['FB','Factor camilla/silla de ruedas',factor(r.FB)],
  ['PMAMB','Puntuación media de inadecuación del ambiente/entorno',r.FA.errors.length?'Pendiente de completar':value(r.FA.PMAMB)],
@@ -41,9 +54,10 @@ function render(){
  $('mapoValue').style.color=({Ausente:'#207044',Irrelevante:'#207044',Medio:'#986000',Alto:'#a51e26'}[result.nivel]||'');
  const pending=['FB','FA','FF'].filter(k=>result[k]?.errors?.length);
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const notes=[...(result.notes||[]),...['FB','FA','FF'].map(k=>result[k].reason).filter(Boolean)];
+ const priority=getPriorityContext(result);
+ const notes=[...(result.notes||[]),...['FB','FA','FF'].map(k=>result[k].reason).filter(Boolean),priority.note].filter(Boolean);
  const details=pending.map(k=>esc(k)+': '+result[k].errors.map(esc).join(' '));
- breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result)+(notes.length?'<p class="schedule-preview">'+notes.map(esc).join(' ')+'</p>':'')+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar (no modifican el nivel de exposición): '+details.join(' · ')+'</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
+ breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result,priority)+(notes.length?'<p class="schedule-preview">'+notes.map(esc).join(' ')+'</p>':'')+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar (no modifican el nivel de exposición): '+details.join(' · ')+'</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
  const b=$('copyMapoResultTable');if(b)b.onclick=()=>copyResult(b);
  for(const id of ['openMapoSimulation','openMapoPlanning','openGeneratorFromResult']){const el=$(id);if(el){el.disabled=true;el.title='Pendiente de adaptación a servicios ambulatorios';}}
 }

@@ -91,6 +91,81 @@ test('Persistencia: invalida índices hospitalarios y no conserva resultados obs
  assert.equal(refresh(sample([2,8,0,0]),calc(sample())).nivel,'Alto');
  assert.equal(refresh({...sample(),op:0},calc(sample())),null);
 });
+test('Frecuencia F = STP / Op: precisión original y denominadores justificados',()=>{
+ const {c}=context(),calc=c.MAPOAmbulatoryExposure.calculate;
+ const r=calc({...sample(),op:3});
+ assert.equal(r.STP,20);assert.equal(r.F,20/3);assert.equal(c.formatMapoNumber(r.F),'6,67');
+ const absent={accesosDiariosTotales:5,nc:0,pc:0};
+ assert.equal(calc({...absent,op:4}).F,0);
+ for(const op of [0,null,undefined]){
+  const no=calc({...absent,op});assert.equal(no.F,null);assert.ok(no.notes.some(n=>n.includes('Frecuencia (F): no procede')));
+ }
+ assert.throws(()=>calc({...sample(),op:0}),/Op debe ser mayor/);
+ assert.throws(()=>calc({...sample(),op:null}),/Op debe ser mayor/);
+});
+test('Prioridad multiservicio: exposición, STP, empates y datos pendientes',()=>{
+ const {c}=context(),compare=c.MAPOAmbulatoryExposure.prioritySummary;
+ const room=(name,formData)=>({name,formData:{centroTrabajo:'Centro A',...formData},lastResult:{model:'obsoleto',nivel:'Ausente',STP:0}});
+ const rooms=[
+  room('Medio con más operaciones',sample([10,90,0,0],[60,40,0,0])),
+  room('Alto con frecuencia alta',sample([2,8,0,0])),
+  room('Ausente',{accesosDiariosTotales:4,nc:0,pc:0,op:0}),
+  room('Alto con más STP',{...sample([4,16,0,0],[10,10,0,0]),op:20}),
+  room('Pendiente',{accesosDiariosTotales:10,nc:null,pc:1}),
+  room('Alto empatado',{...sample([4,16,0,0],[10,10,0,0]),op:2,ambulatoryFF:{}}),
+  room('Irrelevante con más operaciones',sample([100,900,0,0],[100,900,0,0]))
+ ];
+ const before=JSON.stringify(rooms),summary=compare(rooms);
+ assert.deepEqual(Array.from(summary.entries,e=>e.index),[3,5,1,0,6,2,4]);
+ assert.deepEqual(Array.from(summary.entries,e=>e.priority),[1,1,2,3,4,null,null]);
+ assert.equal(summary.entries[0].result.F,2);assert.equal(summary.entries[2].result.F,20);
+ assert.equal(summary.entries[4].result.STP,2000);assert.equal(summary.entries[5].result.nivel,'Ausente');
+ assert.equal(summary.pending,1);assert.equal(summary.provisional,true);assert.match(summary.entries[6].error,/Pacientes/);
+ assert.equal(JSON.stringify(rooms),before,'No se mutan los datos originales ni se reutilizan resultados obsoletos');
+ const single=compare([rooms[1]]);assert.equal(single.entries[0].priority,null);assert.equal(single.comparable,false);
+ const different=compare([rooms[1],room('Otro centro',{...sample(),centroTrabajo:'Centro B'})]);
+ assert.equal(different.centerMismatch,true);assert.equal(different.comparable,false);assert.ok(different.entries.every(e=>e.priority===null));
+ const near=[room('STP menor',{...sample(),nc:1.0001,accesosDiariosTotales:3}),room('STP mayor',{...sample(),nc:1.0002,accesosDiariosTotales:3})];
+ near.forEach(r=>{r.formData.ambulatoryMobilizations.ST.groups[0]=r.formData.nc;r.formData.ambulatoryMobilizations.SPNC.groups[0]=r.formData.nc;});
+ const precision=compare(near);
+ assert.equal(c.formatMapoNumber(precision.entries[0].result.STP),c.formatMapoNumber(precision.entries[1].result.STP));
+ assert.deepEqual(Array.from(precision.entries,e=>e.priority),[1,2]);assert.equal(precision.entries[0].name,'STP mayor');
+ const decimal=[[0.1,0.2],[0.15,0.15]].map(([nc,pc],i)=>{
+  const f=sample([0,1,0,0],[0,1,0,0]);f.nc=nc;f.pc=pc;f.ambulatoryMobilizations.ST.groups[0]=nc;f.ambulatoryMobilizations.SPPC.groups[0]=pc;f.ambulatoryMobilizations.SPNC.groups[0]=nc;
+  return room('Decimal '+i,f);
+ });
+ assert.deepEqual(Array.from(compare(decimal).entries,e=>e.priority),[1,1]);
+
+});
+test('Persistencia actualiza frecuencia de un resultado anterior sin F',()=>{
+ const {c}=context();vm.runInContext("selectedStudy='hospitalizacion'",c);
+ const r=c.MAPOAmbulatoryExposure.calculate(sample());delete r.F;
+ const updated=c.MAPOStudyIO.refreshCalculatedResult({...sample(),op:2},r);
+ assert.equal(updated.F,10);
+});
+test('Pantallas de resultados: frecuencia y prioridad accesibles desde el estudio multiservicio',()=>{
+ const {c,elements}=context();
+ const get=c.document.getElementById.bind(c.document);
+ c.document.getElementById=id=>{
+  const e=get(id);e.style.removeProperty=()=>{};e.setAttribute=()=>{};e.removeAttribute=()=>{};
+  e.querySelector=sel=>sel===':scope > .result-screen-navigation'?{}:null;e.querySelectorAll=()=>[];return e;
+ };
+ c.scrollTo=()=>{};c.MAPODialog={alert(msg){throw Error(msg);}};
+ for(const file of ['multi_room.js','mapo_results_ui.js','result_screens.js']){
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js',file),'utf8'),c,{filename:file});
+ }
+ const mr=c.MAPOMultiRoom;mr.state.study='hospitalizacion';
+ mr.state.rooms=[{name:'Menos STP',formData:sample([2,8,0,0])},{name:'Más STP',formData:{...sample([4,16,0,0],[10,10,0,0]),op:4}},{name:'Sin datos',formData:{}}];mr.state.active=0;mr.restoreCurrentRoom();
+ const sum=mr.prioritySummary();assert.equal(sum.entries[0].name,'Más STP');
+ assert.equal(c.MAPOResultScreens.showMultiRoomHub(),true);
+ const hub=elements.get('multiRoomResultsHub').innerHTML;
+ assert.ok(hub.indexOf('Más STP')<hub.indexOf('Menos STP'));
+ assert.match(hub,/Orden provisional/);assert.match(hub,/<th scope="col">F<\/th>/);assert.match(hub,/10,00/);assert.match(hub,/data-mr-review="2"/);
+ // El resultado individual conserva la frecuencia y el número de prioridad relativo.
+ c.calculateCurrentAmbulatoryResult();c.MAPOResultsUI.render();
+ const html=elements.get('breakdown').innerHTML;
+ assert.match(html,/Frecuencia de movilizaciones de pacientes/);assert.match(html,/2 \(provisional\)/);assert.match(html,/20,00/);
+});
 test('Botón Calcular exposición: motor real, sin tipología ni índice hospitalario',()=>{
  const {c,elements}=context();
  c.fixture=sample([2,8,0,0]);c.MAPO_STUDIES={hospitalizacion:{steps:[{custom:'ambulatoryFF'}]}};
@@ -108,10 +183,10 @@ if(process.env.MAPO_TEST_JSON)test('JSON aportado: recuento y exposición del mo
  elements.get('calculate').onclick();assert.equal(c.opened,true);
  assert.equal(elements.get('error').hidden,true);
  const actual=c.MAPOReportState().result;
- assert.equal(data.rooms[0].lastResult.nivel,'Alto');
+ assert.equal(data.rooms[0].lastResult.nivel,'Alto');assert.equal(data.rooms[0].lastResult.F,74/10.25);
  assert.equal(actual.na,18);assert.equal(actual.nc,10);assert.equal(actual.pc,8);assert.equal(actual.op,10.25);
  assert.equal(actual.ST,30);assert.equal(actual.LTA,13);assert.equal(actual.SP,44);assert.equal(actual.LPA,22);
- assert.equal(actual.STP,74);assert.equal(actual.nivel,'Alto');assert.equal(c.formatMapoNumber(actual.ATTPERST),'43,33');assert.equal(c.formatMapoNumber(actual.ATTPERSP),'50,00');
+ assert.equal(actual.STP,74);assert.equal(actual.F,74/10.25);assert.equal(c.formatMapoNumber(actual.F),'7,22');assert.equal(c.MAPOAmbulatoryExposure.prioritySummary(data.rooms).entries[0].priority,null);assert.equal(actual.nivel,'Alto');assert.equal(c.formatMapoNumber(actual.ATTPERST),'43,33');assert.equal(c.formatMapoNumber(actual.ATTPERSP),'50,00');
  for(const k of ['FST','FSP','FB','FA','FF'])assert.equal(actual[k].errors.length,0);
  console.log('JSON verificado:',JSON.stringify(actual));
 });
