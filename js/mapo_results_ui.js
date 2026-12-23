@@ -55,7 +55,7 @@ function render(){
  const pending=['FB','FA','FF'].filter(k=>result[k]?.errors?.length);
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const priority=getPriorityContext(result);
- const notes=[...(result.notes||[]),...['FB','FA','FF'].map(k=>result[k].reason).filter(Boolean),priority.note].filter(Boolean);
+ const notes=[...(result.notes||[]),...['FB','FA','FF'].map(k=>result[k].reason).filter(Boolean),...(result.FF.criterion?['FF: '+result.FF.criterion]:[]),...(result.FF.notes||[]),priority.note].filter(Boolean);
  const details=pending.map(k=>esc(k)+': '+result[k].errors.map(esc).join(' '));
  breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result,priority)+(notes.length?'<p class="schedule-preview">'+notes.map(esc).join(' ')+'</p>':'')+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar (no modifican el nivel de exposición): '+details.join(' · ')+'</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
  const b=$('copyMapoResultTable');if(b)b.onclick=()=>copyResult(b);

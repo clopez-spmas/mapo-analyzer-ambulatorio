@@ -203,23 +203,83 @@ function renderAmbulatoryFA(){
  host.append(result);const criteria=document.createElement('p');criteria.textContent='PMAMB: 0,00–2,50 Irrelevante · 2,51–5,00 Media · 5,01–7,50 Alta';host.append(criteria);refresh();
 }
 window.MAPOAmbulatoryFA={calculate:calculateAmbulatoryFA};
+// Word V2 diciembre 2025, apartados 1.4 y 3.4: comprobar cada requisito
+// del curso por separado. El campo antiguo "adequate" no acredita estos requisitos.
+const ambFFCourseCriteria=[
+ ['courseTheoryPractice','¿El curso fue teórico-práctico?','curso teórico-práctico'],
+ ['courseAidPractice','¿Incluyó una parte práctica dedicada a la utilización de equipos de ayuda?','práctica con equipos de ayuda'],
+ ['courseOrganizedByCenter','¿El curso fue organizado por el propio centro hospitalario?','organización por el propio centro']
+];
 function calculateAmbulatoryFF(form=formData){
- const d=form.ambulatoryFF||{},errors=[];
+ const d=form.ambulatoryFF||{},errors=[],notes=[];
  // Cobertura sin denominador: solo procede omitirla si se confirma que no hay personal
  // y no existen accesos NA ni Op positivo. Un total vacío continúa pendiente.
  if(d.total===0&&(form.op==null||form.op===0||form.op==='')&&((form.nc===0&&form.pc===0)||form.accesosDiariosTotales===0)){
-  if([d.trained,d.informed].some(v=>typeof v==='number'&&v>0))return {errors:['Factor formación: hay personas formadas o informadas registradas, pero el total de personas trabajadoras es 0. Revise la ficha.']};
-  return {errors:[],coverage:null,infoCoverage:null,level:null,reason:'No hay personas trabajadoras que realicen movilizaciones.'};
+  if((d.training===true&&typeof d.trained==='number'&&d.trained>0)||((d.info===true||d.practice===true)&&typeof d.informed==='number'&&d.informed>0))return {errors:['Factor formación: hay personas formadas o informadas registradas, pero el total de personas trabajadoras es 0. Revise la ficha.']};
+  return {errors:[],coverage:null,infoCoverage:null,level:null,courseAdequate:null,reason:'No hay personas trabajadoras que realicen movilizaciones.'};
  }
- for(const [k,label] of [['training','formación específica'],['practice','entrenamiento en equipos'],['info','entrega de información'],['verified','evaluación de la eficacia']])if(typeof d[k]!=='boolean')errors.push('Indique Sí o No en '+label+'.');
  const valid=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
- if(!Number.isInteger(d.total)||d.total<=0)errors.push('Indique el número total de personas trabajadoras del servicio.');
- if(d.training===true){if(!valid(d.months,0,Infinity))errors.push('Indique los meses transcurridos desde la formación.');if(!valid(d.hours,0,Infinity))errors.push('Indique las horas de formación por persona.');if(!Number.isInteger(d.trained)||!valid(d.trained,0,d.total))errors.push('Indique cuántas personas recibieron formación (entre 0 y el total).');if(typeof d.adequate!=='boolean')errors.push('Indique si el curso de formación fue adecuado.');}
- if((d.info||d.practice)&&(!Number.isInteger(d.informed)||!valid(d.informed,0,d.total)))errors.push('Indique el número de personas que recibieron información o adiestramiento, sin duplicidades.');
+ const training=d.training===true,information=d.info===true||d.practice===true;
+ for(const [k,label] of [['training','formación específica'],['practice','entrenamiento en equipos'],['info','entrega de información'],['verified','evaluación de la eficacia']])if(typeof d[k]!=='boolean')errors.push('Indique Sí o No en '+label+'.');
+ if(!Number.isInteger(d.total)||d.total<=0)errors.push('Indique el número total de personas trabajadoras del servicio (mayor que 0 si existe personal expuesto).');
+ if(training){
+  if(!valid(d.months,0,Infinity))errors.push('Indique los meses transcurridos desde la formación.');
+  if(!valid(d.hours,0,Infinity))errors.push('Indique las horas de formación por persona.');
+  if(!Number.isInteger(d.trained)||!valid(d.trained,0,d.total))errors.push('Indique cuántas personas recibieron formación (entre 0 y el total).');
+ }
+ if(information&&(!Number.isInteger(d.informed)||!valid(d.informed,0,d.total)))errors.push('Indique el número de personas que recibieron información o adiestramiento, sin duplicidades (entre 0 y el total).');
  if(errors.length)return {errors};
- const coverage=d.training?100*d.trained/d.total:0,infoCoverage=(d.info||d.practice)?100*d.informed/d.total:0;
- const level=d.training&&d.adequate&&coverage>=75&&(d.months<=24||d.verified)?'Irrelevante':d.training&&d.adequate&&d.months<=24&&coverage>=50&&coverage<75?'Media':'Alta';
- return {errors,coverage,infoCoverage,level};
+
+ const coverage=training?100*d.trained/d.total:0,infoCoverage=information?100*d.informed/d.total:0;
+ const recent=training&&d.months<=24;
+ let courseAdequate=null,level='Alta',criterion='';
+ let failed=[],unknown=[];
+ if(training){
+  if(d.hours<6)failed.push('duración inferior a 6 horas');
+  for(const [key,,description] of ambFFCourseCriteria){
+   if(d[key]===false)failed.push('no cumple: '+description);
+   else if(d[key]!==true)unknown.push(description);
+  }
+  // Basta un requisito incumplido para que el curso sea inadecuado. Los
+  // requisitos no respondidos se señalan, pero no pueden mejorar ese resultado.
+  if(failed.length){
+   courseAdequate=false;
+   if(unknown.length)notes.push('Complete los requisitos del curso pendientes: '+unknown.join(', ')+'. Su respuesta no cambia la inadecuación alta mientras exista algún requisito incumplido.');
+  }else if(unknown.length){
+   errors.push('Confirme los requisitos del curso adecuado: '+unknown.join(', ')+'.');
+   // Un curso previamente marcado como adecuado no basta para una clasificación favorable.
+  }else courseAdequate=true;
+ }
+ if(errors.length)return {errors,coverage,infoCoverage,courseAdequate};
+
+ const evaluated=d.verified===true;
+ const courseEffective=training&&evaluated?(typeof d.courseEffective==='boolean'?d.courseEffective:null):false;
+ const infoEffective=information&&evaluated?(typeof d.infoEffective==='boolean'?d.infoEffective:null):false;
+ if(training&&evaluated&&courseEffective===null){
+  if(courseAdequate&&coverage>=75&&!recent)errors.push('Confirme si la evaluación verificó la eficacia de la formación específica en MMP. Un curso de más de 24 meses requiere eficacia verificada.');
+  else notes.push('No se ha indicado el resultado de la evaluación de la eficacia de la formación específica. En este supuesto no cambia la clasificación.');
+ }
+ if(information&&evaluated&&infoEffective===null)notes.push('No se ha indicado si la evaluación confirmó la eficacia de la información/entrenamiento. Esto no sustituye un curso adecuado.');
+ if(errors.length)return {errors,coverage,infoCoverage,courseAdequate};
+ if(training&&courseAdequate){
+  if(coverage>=75&&(recent||courseEffective===true)){
+   level='Irrelevante';criterion=recent?'Curso adecuado de hasta 24 meses con cobertura de al menos el 75 %.':'Curso adecuado de más de 24 meses con cobertura de al menos el 75 % y eficacia verificada.';
+  }else if(recent&&coverage>=50&&coverage<75){
+   level='Media';criterion='Curso adecuado de hasta 24 meses con cobertura entre el 50 % y menos del 75 %.';
+  }else if(!recent&&coverage>=75){
+   criterion='Curso adecuado de más de 24 meses sin eficacia verificada.';
+  }else if(!recent){
+   criterion='Curso adecuado de más de 24 meses con cobertura inferior al 75 %; no cumple el criterio para cursos anteriores.';
+  }else criterion='Curso adecuado con cobertura inferior al 50 %.';
+ }else if(training){
+  criterion='Curso no adecuado: '+failed.join('; ')+'.';
+ }else if(information){
+  criterion=infoCoverage>=90&&infoEffective===true?'Solo información/entrenamiento, con cobertura de al menos el 90 % y eficacia verificada. El Word establece inadecuación alta.':'Solo información/entrenamiento; no sustituye la formación mediante un curso adecuado.';
+ }else{
+  criterion='No se ha registrado formación específica, información ni entrenamiento.';
+  if(evaluated)notes.push('Se ha indicado una evaluación de eficacia sin formación, información ni entrenamiento registrados. Revise las respuestas.');
+ }
+ return {errors,coverage,infoCoverage,courseAdequate,courseEffective:training?courseEffective:null,infoEffective:information?infoEffective:null,level,criterion,notes};
 }
 function renderAmbulatoryFF(){
  const d=formData.ambulatoryFF||(formData.ambulatoryFF={}),host=document.getElementById('formContainer');host.replaceChildren();
@@ -229,7 +289,12 @@ function renderAmbulatoryFF(){
  const section=document.createElement('section');section.className='registry-card bath-registry-card';
  const panel=document.createElement('div');panel.className='registry-questions room-question-grid amb-formation-questions';section.append(panel);host.append(section);
  const result=document.createElement('div');result.className='schedule-preview';
- function refresh(){const x=calculateAmbulatoryFF();result.textContent=x.errors.length?x.errors.join(' '):x.reason||'Cobertura de formación: '+formatMapoNumber(x.coverage)+' % · Cobertura de información/entrenamiento: '+formatMapoNumber(x.infoCoverage)+' % · Inadecuación ergonómica: '+x.level;result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
+ function refresh(){
+  const x=calculateAmbulatoryFF();
+  const summary=x.reason||'Cobertura de formación: '+formatMapoNumber(x.coverage)+' % · Cobertura de información/entrenamiento: '+formatMapoNumber(x.infoCoverage)+' %'+(d.training?' · Curso adecuado: '+(x.courseAdequate===true?'Sí':x.courseAdequate===false?'No':'Pendiente'):'')+' · Inadecuación ergonómica: '+(x.level||'Pendiente');
+  result.textContent=x.errors.length?x.errors.join(' '):[summary,x.criterion,...(x.notes||[])].filter(Boolean).join(' ');
+  result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');
+ }
  function field(key,label,type,integer=false){
   if(type==='bool'){panel.append(ambChoice(label,d[key],v=>{d[key]=v;renderAmbulatoryFF();}));return;}
   const card=document.createElement('div');
@@ -241,12 +306,21 @@ function renderAmbulatoryFF(){
  }
  field('total','Número total de personas trabajadoras del servicio','number',true);
  field('training','¿Se ha realizado formación específica en MMP?','bool');
- if(d.training){field('months','¿Hace cuántos meses?','number');field('hours','¿Cuántas horas por persona trabajadora?','number');field('trained','¿A cuántas personas trabajadoras?','number',true);field('adequate','¿La formación se ha realizado mediante un curso adecuado?','bool');}
+ if(d.training===true){
+  field('months','¿Hace cuántos meses?','number');
+  field('hours','¿Cuántas horas por persona trabajadora?','number');
+  field('trained','¿A cuántas personas trabajadoras?','number',true);
+  for(const [key,label] of ambFFCourseCriteria)field(key,label,'bool');
+ }
  field('practice','¿Se ha realizado entrenamiento en el uso de equipos?','bool');
  field('info','¿Se ha entregado información mediante material informativo relativo a MMP?','bool');
  if(d.info||d.practice)field('informed','Número de personas trabajadoras que recibieron información o entrenamiento (sin duplicidades)','number',true);
  field('verified','¿Se ha realizado la evaluación de la eficacia de la formación/información?','bool');
- host.append(result);const p=document.createElement('p');p.textContent='Curso adecuado: cobertura ≥75 % y antigüedad ≤24 meses o eficacia verificada si es anterior: Irrelevante. Curso adecuado reciente con cobertura ≥50 % y <75 %: Media. Resto: Alta.';host.append(p);refresh();
+ if(d.verified===true&&d.training===true)field('courseEffective','¿Se ha confirmado la eficacia de la formación específica en MMP?','bool');
+ if(d.verified===true&&(d.info===true||d.practice===true))field('infoEffective','¿Se ha confirmado la eficacia de la información/entrenamiento?','bool');
+ host.append(result);
+ const p=document.createElement('p');p.textContent='Curso adecuado: teórico-práctico, de al menos 6 horas, con práctica dedicada a equipos de ayuda y organizado por el propio centro. Cobertura ≥75 % y antigüedad ≤24 meses, o >24 meses con eficacia verificada: Irrelevante. Curso adecuado reciente con cobertura ≥50 % y <75 %: Media. Solo información/entrenamiento o resto de supuestos: Alta.';
+ host.append(p);refresh();
 }
 window.MAPOAmbulatoryFF={calculate:calculateAmbulatoryFF};
 

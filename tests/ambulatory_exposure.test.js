@@ -80,7 +80,7 @@ test('Captura de tareas: diferencia una frecuencia borrada de un cero y conserva
 test('Los factores FB, FA y FF no modifican el nivel de exposición',()=>{
  const {c}=context(),calc=c.MAPOAmbulatoryExposure.calculate;
  const f=sample();const r=calc(f);
- f.ambulatoryFF={total:10,training:true,practice:true,info:true,verified:true,trained:10,informed:10,months:1,hours:6,adequate:true};
+ f.ambulatoryFF={total:10,training:true,practice:true,info:true,verified:true,trained:10,informed:10,months:1,hours:6,courseTheoryPractice:true,courseAidPractice:true,courseOrganizedByCenter:true,courseEffective:true,infoEffective:true};
  f.ambulatoryFB={camillas:[{name:'Camilla',units:1,flags:[true,true,true,true]}],sillas:[{name:'Silla',units:1,flags:[true,true,true,true,true,true]}]};
  const r2=calc(f);assert.equal(r.FF.level,'Alta');assert.equal(r2.FF.level,'Irrelevante');assert.equal(r2.FB.level,'Alta');assert.equal(r.nivel,r2.nivel);
 });
@@ -188,5 +188,6 @@ if(process.env.MAPO_TEST_JSON)test('JSON aportado: recuento y exposición del mo
  assert.equal(actual.ST,30);assert.equal(actual.LTA,13);assert.equal(actual.SP,44);assert.equal(actual.LPA,22);
  assert.equal(actual.STP,74);assert.equal(actual.F,74/10.25);assert.equal(c.formatMapoNumber(actual.F),'7,22');assert.equal(c.MAPOAmbulatoryExposure.prioritySummary(data.rooms).entries[0].priority,null);assert.equal(actual.nivel,'Alto');assert.equal(c.formatMapoNumber(actual.ATTPERST),'43,33');assert.equal(c.formatMapoNumber(actual.ATTPERSP),'50,00');
  for(const k of ['FST','FSP','FB','FA','FF'])assert.equal(actual[k].errors.length,0);
+ assert.equal(actual.FF.level,'Alta');assert.equal(actual.FF.coverage,0);assert.equal(actual.FF.infoCoverage,100);
  console.log('JSON verificado:',JSON.stringify(actual));
 });
