@@ -86,7 +86,7 @@ function evaluate(base,edits={}){
  const original=window.MAPOAmbulatoryExposure.calculate(base);
  const form=clone(base),changes=[],allowed=new Set(['op']);
  const record=(factor,label,before,after,format=labelValue)=>{
-  if(before!==after)changes.push({factor,description:label+': '+format(before)+' → '+format(after),source:'Simulación MAPO'});
+  if(before!==after)changes.push({factor,label,before,after,description:label+': '+format(before)+' → '+format(after),source:'Simulación MAPO'});
  };
  for(const row of mobilizationRows(base)){
   allowed.add(row.key);
@@ -259,7 +259,7 @@ function render(){
  '<section class="simulation-factor"><div class="simulation-factor-head"><h3>Organización y frecuencia de movilización</h3></div><p>Op original: <strong>'+fmt(state.base.op)+'</strong>. Si se modifica Op, se recalcula F; no cambia el nivel de exposición por sí solo. Op simulado es una hipótesis de presencia efectiva, no el número de personas de la plantilla.</p><div class="grid"><label>Op simulado'+numberInput('op',state.edits.op,'Op simulado','step="any" placeholder="Mantener Op original"')+'</label></div></section>'+
  '<p>FB, FA y FF orientan las medidas preventivas; no modifican por sí mismos el nivel de exposición. Se simulan las características de los tipos y unidades ya registrados.</p>'+
  factorSection('FB',registryHtml(state,'FB'))+factorSection('FA',registryHtml(state,'FA'))+factorSection('FF',formationHtml(state))+
- '<div class="actions"><button type="button" id="recalcMapoSimulation">Recalcular simulación</button><button type="button" id="resetMapoSimulation" class="secondary">Restablecer valores originales</button></div>';
+ '<div class="actions"><button type="button" id="recalcMapoSimulation">Recalcular simulación</button><button type="button" id="resetMapoSimulation" class="secondary">Restablecer valores originales</button><button type="button" id="simToPlan" class="secondary">Seleccionar mejoras para planificación preventiva</button></div>';
  state.resetByChange=false;
  const pending=()=>{host.querySelector('#simComparison').innerHTML='<p class="schedule-preview">Escenario modificado. Seleccione «Recalcular simulación» para actualizar los resultados.</p>';};
  const mob=new Map(mobilizationRows(state.base).map(row=>[row.key,row]));
@@ -281,6 +281,11 @@ function render(){
  host.querySelector('#closeMapoSimulation').onclick=close;
  host.querySelector('#recalcMapoSimulation').onclick=()=>{compare(host,state);host.querySelector('#simComparison').scrollIntoView?.({block:'start'});};
  host.querySelector('#resetMapoSimulation').onclick=()=>{state.edits={};render();};
+ host.querySelector('#simToPlan').onclick=()=>{
+  try{evaluate(state.base,state.edits);}
+  catch(e){compare(host,state);host.querySelector('#simComparison').scrollIntoView?.({block:'start'});return;}
+  return window.MAPOResultScreens?.showPlanning?.();
+ };
  compare(host,state);
 }
 function open(){

@@ -60,7 +60,8 @@ function render(){
  breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result,priority)+(notes.length?'<p class="schedule-preview">'+notes.map(esc).join(' ')+'</p>':'')+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar (no modifican el nivel de exposición): '+details.join(' · ')+'</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
  const b=$('copyMapoResultTable');if(b)b.onclick=()=>copyResult(b);
  const sim=$('openMapoSimulation');if(sim){sim.disabled=false;sim.removeAttribute?.('title');}
- for(const id of ['openMapoPlanning','openGeneratorFromResult']){const el=$(id);if(el){el.disabled=true;el.title='Pendiente de adaptación a servicios ambulatorios';}}
+ const plan=$('openMapoPlanning');if(plan){plan.disabled=false;plan.removeAttribute?.('title');}
+ for(const id of ['openGeneratorFromResult']){const el=$(id);if(el){el.disabled=true;el.title='Pendiente de adaptación a servicios ambulatorios';}}
 }
 function watch(){const r=$('result');if(!r)return;const obs=new MutationObserver(()=>{if(!r.hidden&&getResult())render();});obs.observe(r,{attributes:true,attributeFilter:['hidden']});if(!r.hidden&&getResult())render();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();window.MAPOResultsUI={render};

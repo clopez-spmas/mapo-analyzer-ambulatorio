@@ -44,9 +44,10 @@ function showMultiRoomHub(){
   const r=entry.result,i=entry.index;
   const priority=!r?'Pendiente':r.nivel==='Ausente'?'No procede':summary.centerMismatch?'No asignada':String(entry.priority??'No asignada');
   const error=entry.error?'<p class="small">'+esc(entry.error)+'</p>':'';
-  return '<tr><td><strong>'+esc(priority)+'</strong></td><th scope="row">'+esc(entry.name)+error+'</th><td>'+(r?esc(r.nivel):'Pendiente')+'</td><td>'+(r?fmt(r.STP):'—')+'</td><td>'+(r?fmt(r.op):'—')+'</td><td>'+(r?fmt(r.F):'—')+'</td><td><button type="button" class="secondary" '+(r?'data-mr-result':'data-mr-review')+'="'+i+'">'+(r?'Ver resultado':'Revisar datos')+'</button></td></tr>';
+  return '<tr><td><strong>'+esc(priority)+'</strong></td><th scope="row">'+esc(entry.name)+error+'</th><td>'+(r?esc(r.nivel):'Pendiente')+'</td><td>'+(r?fmt(r.STP):'—')+'</td><td>'+(r?fmt(r.op):'—')+'</td><td>'+(r?fmt(r.F):'—')+'</td><td><button type="button" class="secondary" '+(r?'data-mr-result':'data-mr-review')+'="'+i+'">'+(r?'Ver resultado':'Revisar datos')+'</button>'+(r?' <button type="button" class="secondary" data-mr-plan="'+i+'">Planificación</button>':'')+'</td></tr>';
  }).join('')+'</tbody></table></div><p class="small">STP: operaciones de movilización de pacientes no autónomos. F = STP / Op: frecuencia diaria por persona trabajadora. F y los demás factores orientan las medidas preventivas, no son desempates automáticos.</p>';
  hub.querySelectorAll('[data-mr-result]').forEach(b=>b.onclick=()=>openRoomResult(Number(b.dataset.mrResult)));
+ hub.querySelectorAll('[data-mr-plan]').forEach(b=>b.onclick=()=>{if(selectRoom(Number(b.dataset.mrPlan)))showPlanning();});
  hub.querySelectorAll('[data-mr-review]').forEach(b=>b.onclick=()=>{if(selectRoom(Number(b.dataset.mrReview)))backToAccess();});
  return openScreen('multiRoomResultsHub');
 }
@@ -89,7 +90,11 @@ function showSimulation(){
  return openScreen('mapoSimulation');
 }
 function showWord(){return pending();}
-function showPlanning(){return pending();}
+function showPlanning(){
+ try{window.MAPOPlanning?.capture?.();window.calculateCurrentAmbulatoryResult();if(!window.MAPOPlanning?.open?.())return false;}
+ catch(e){window.MAPODialog.alert(e.message);return false;}
+ return openScreen('planningPanel');
+}
 
 function backToAccess(){const mr=window.MAPOMultiRoom;if(mr&&typeof mr.openHospitalDashboard==='function'){mr.openHospitalDashboard();window.scrollTo(0,0);return true;}if(typeof window.showHospitalizacionDashboard==='function'){$('studyPanel')?.removeAttribute('hidden');window.showHospitalizacionDashboard();window.scrollTo(0,0);return true;}const panel=$('studyPanel');if(!panel)return false;hideAll();panel.hidden=false;window.renderStep?.();window.scrollTo(0,0);return true;}
 window.MAPOResultScreens=Object.freeze({showResult,showTables,showSimulation,showWord,showPlanning,showMultiRoomHub,showGlobalMAPO,openRoomResult,openRoomSimulation,openRoomTables,backToAccess});

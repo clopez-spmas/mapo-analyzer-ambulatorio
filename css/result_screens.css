@@ -1,1 +1,24 @@
 .result-screen{display:block}.result-screen[hidden]{display:none!important}#result[hidden],#mapoSimulation[hidden],#reportTablesPanel[hidden],#globalResults[hidden]{display:none!important}.result-screen-actions{justify-content:flex-end;padding:0 0 20px}.result-screen>#result,.result-screen>#reportTablesPanel{margin-bottom:0}.result-screen-actions button{min-height:42px}@media(max-width:700px){.result-screen-actions{flex-direction:column}.result-screen-actions button{width:100%}}
+
+/* Planificación ambulatoria: mismos contenedores, tipografía y controles
+   que las fichas de Hospitalización. Los campos se ajustan sin scroll lateral. */
+#planningPanel .plan-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:12px 0}
+#planningPanel .plan-summary>div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;gap:8px;min-width:0;background:#f7f9fb;border:1px solid #d8e0e8;border-radius:8px;padding:12px}
+#planningPanel .plan-factor-status{display:flex;flex-wrap:wrap;gap:12px 18px;font-size:.95rem}
+#planningPanel .plan-proposals{display:grid;gap:10px}
+#planningPanel .plan-proposal{padding:12px;border:1px solid #e1e8ef;border-radius:8px;background:#f9fbfd;min-width:0}
+#planningPanel .plan-proposal label{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:10px;cursor:pointer}
+#planningPanel .plan-proposal input[type=checkbox]{width:18px;height:18px;margin:2px 0 0;padding:0;accent-color:#005a9c}
+#planningPanel .plan-proposal small{display:block;color:#526476;font-weight:400;margin-top:4px;overflow-wrap:anywhere}
+#planningPanel .plan-proposal details{margin:8px 0 0 30px}
+#planningPanel .plan-proposal summary{color:#005a9c;cursor:pointer;font-size:.92rem;font-weight:600}
+#planningPanel .plan-proposal-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:8px 0 0}
+#planningPanel .plan-measures{display:grid;gap:16px;margin:18px 0}
+#planningPanel .plan-measure-item{margin:0;min-width:0}
+#planningPanel .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+#planningPanel .grid>label{min-width:0}
+#planningPanel input:not([type=checkbox]),#planningPanel select,#planningPanel textarea{width:100%;min-width:0;font:inherit;box-sizing:border-box}
+#planningPanel textarea{resize:vertical;min-height:100px}
+#planningPanel .plan-measure-item>label{margin-top:16px;margin-bottom:8px}
+#planningPanel .plan-measure-details{margin-top:16px}
+#planningPanel .actions{flex-wrap:wrap}
