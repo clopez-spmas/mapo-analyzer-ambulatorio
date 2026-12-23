@@ -127,7 +127,7 @@ function renderAmbulatoryRegistrySection(key,spec,d,host,refresh,rerender){
   field(config.description,'text',row.name,v=>row.name=v);
   field('Número de unidades','number',row.units,v=>row.units=v===''?null:Number(v));card.append(fields);
   const questions=document.createElement('div');questions.className='registry-questions';
-  spec.forEach(([label,weight],j)=>questions.append(ambChoice(label+' ('+(weight?String(weight).replace('.',','):'Descriptivo')+')',row.flags[j],v=>{row.flags[j]=v;refresh();})));
+  spec.forEach(([label],j)=>questions.append(ambChoice(label,row.flags[j],v=>{row.flags[j]=v;refresh();})));
   card.append(questions);
   // Conservar la fotografía de este tipo, con botones del estilo común.
   const photo=document.createElement('input');photo.type='file';photo.accept='image/*';photo.hidden=true;
