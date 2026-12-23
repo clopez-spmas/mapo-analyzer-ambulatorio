@@ -16,7 +16,7 @@
  const zeros=()=>[0,0,0,0];
  const known=v=>v!==''&&v!=null&&Number.isFinite(Number(v))&&Number(v)>=0;
  const num=v=>v===''?'':Number(v);
- const fmt=v=>Number(v).toLocaleString('es-ES',{maximumFractionDigits:10});
+ const fmt=formatMapoNumber;
  function data(form=formData){
   form.ambulatoryMobilizations??={};
   if(!form.ambulatoryMobilizations['SP'+kind]){

@@ -47,7 +47,7 @@
       const out=document.getElementById('partial_fa');
       if(!out)return;
       out.hidden=false;
-      out.innerHTML=`<strong>Factor de ayudas menores (FA) = ${!Number(formData.pc)?'No procede (sin repercusión)':adequate===null?'Pendiente de revisión':fa.toFixed(2)}</strong><br><span>Suficiencia de ayudas=${sufficient?'Sí':'No'} · Adecuación por tareas=${adequate===null?'No procede':adequate?'Sí':'No'} · LPA=${lpa} / SP=${sp}</span>`;
+      out.innerHTML=`<strong>Factor de ayudas menores (FA) = ${!Number(formData.pc)?'No procede (sin repercusión)':adequate===null?'Pendiente de revisión':formatMapoNumber(fa)}</strong><br><span>Suficiencia de ayudas=${sufficient?'Sí':'No'} · Adecuación por tareas=${adequate===null?'No procede':adequate?'Sí':'No'} · LPA=${formatMapoNumber(lpa)} / SP=${formatMapoNumber(sp)}</span>`;
     }catch(err){
       const out=document.getElementById('partial_fa');
       if(out){out.hidden=false;out.innerHTML=`<span class="error">${err.message}</span>`;}

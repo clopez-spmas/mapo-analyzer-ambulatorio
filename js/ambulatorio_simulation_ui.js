@@ -37,7 +37,7 @@ document.getElementById('runScenario').addEventListener('click',()=>{
    const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
   }
   const body=table.createTBody();
-  const format=v=>v==null?'No aplicable':typeof v==='number'?new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(v):v;
+  const format=v=>v==null?'No aplicable':typeof v==='number'?formatMapoNumber(v):v;
   for(const [key,label] of Object.entries({st:'ST',sp:'SP',stp:'STP',lta:'LTA',lpa:'LPA',pLTA:'ATTPERST (%)',pLPA:'ATTPERSP (%)',fst:'FST',fsp:'FSP',frequency:'Frecuencia por operador',exposure:'Exposición provisional'})){
    const row=body.insertRow();const th=document.createElement('th');th.scope='row';th.textContent=label;row.append(th);
    row.insertCell().textContent=format(before[key]);row.insertCell().textContent=format(after[key]);

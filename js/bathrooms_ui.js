@@ -50,7 +50,7 @@
     let units=0,total=0;
     xs.forEach(x=>{const u=Number(x.units||0);units+=u;total+=u*fields[k].reduce((s,f)=>s+(x[f[0]]===true?f[2]:0),0);});
     const out=document.getElementById(`bath_result_${k}`);
-    if(out)out.innerHTML=`<strong>${factorFor(k)}</strong>: ${units?(total/units).toFixed(2):'Pendiente'} · Unidades: ${units}`;
+    if(out)out.innerHTML=`<strong>${factorFor(k)}</strong>: ${units?formatMapoNumber(total/units):'Pendiente'} · Unidades: ${units}`;
   }
 
   function renderRegistry(k){
@@ -78,12 +78,12 @@
     }
     if(pmH===null){
       const subtotal=(pmB||0)+(pmWC||0);
-      out.innerHTML=`<strong>Cálculo parcial de Famb</strong><br>PMB = ${pmB===null?'Pendiente':pmB.toFixed(2)} · PMWC = ${pmWC===null?'Pendiente':pmWC.toFixed(2)}<br><strong>Subtotal baños = ${subtotal.toFixed(2)}</strong><br><span>Famb completo queda pendiente de PMH (habitaciones). Este cálculo parcial no exige introducir habitaciones.</span>`;
+      out.innerHTML=`<strong>Cálculo parcial de Famb</strong><br>PMB = ${pmB===null?'Pendiente':formatMapoNumber(pmB)} · PMWC = ${pmWC===null?'Pendiente':formatMapoNumber(pmWC)}<br><strong>Subtotal baños = ${formatMapoNumber(subtotal)}</strong><br><span>Famb completo queda pendiente de PMH (habitaciones). Este cálculo parcial no exige introducir habitaciones.</span>`;
       return;
     }
     const pmamb=pmB+pmWC+pmH;
     const famb=pmamb<=5.8?.75:pmamb<=11.6?1.25:1.5;
-    out.innerHTML=`<strong>Factor ambiente (Famb) = ${famb.toFixed(2)}</strong><br>PMB = ${pmB.toFixed(2)} · PMWC = ${pmWC.toFixed(2)} · PMH = ${pmH.toFixed(2)} · PMamb = ${pmamb.toFixed(2)}`;
+    out.innerHTML=`<strong>Factor ambiente (Famb) = ${formatMapoNumber(famb)}</strong><br>PMB = ${formatMapoNumber(pmB)} · PMWC = ${formatMapoNumber(pmWC)} · PMH = ${formatMapoNumber(pmH)} · PMamb = ${formatMapoNumber(pmamb)}`;
   }
 
   function meanLocal(k){

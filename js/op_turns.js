@@ -5,7 +5,7 @@
     const op=Number(window.formData?.op);
     const box=document.getElementById('workerV3Results');
     if(!box)return;
-    box.innerHTML='<p><strong>OP: '+(Number.isFinite(op)?op:0).toFixed(3)+'</strong></p>';
+    box.innerHTML='<p><strong>OP: '+formatMapoNumber(Number.isFinite(op)?op:0)+'</strong></p>';
   }
   function start(){
     const root=document.getElementById('formContainer');

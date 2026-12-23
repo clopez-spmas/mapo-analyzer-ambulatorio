@@ -23,7 +23,7 @@ form.addEventListener('submit',event=>{
     for(const [key,label] of Object.entries(names)){
       const dt=document.createElement('dt'),dd=document.createElement('dd');
       dt.textContent=label;
-      dd.textContent=output[key]===null?'No aplicable':typeof output[key]==='number'?new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(output[key]):output[key];
+      dd.textContent=output[key]===null?'No aplicable':typeof output[key]==='number'?formatMapoNumber(output[key]):output[key];
       results.append(dt,dd);
     }
   }catch(e){error.textContent=e.message;}

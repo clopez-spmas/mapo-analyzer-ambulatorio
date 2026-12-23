@@ -22,3 +22,14 @@ function calculateMapo({ op, nc, pc, fs, fa, fc, famb, ff }) {
 
   return { ncTerm, pcTerm, mapo, classification };
 }
+
+/* Formato de presentación común. Nunca utilizarlo para recalcular ni guardar datos. */
+const mapoNumberFormatter = new Intl.NumberFormat('es-ES', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: false
+});
+function formatMapoNumber(value, fallback = '—') {
+  if (value == null || value === '' || !Number.isFinite(Number(value))) return fallback;
+  return mapoNumberFormatter.format(Number(value));
+}

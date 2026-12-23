@@ -78,7 +78,7 @@ function bindMobilizations(){
  });
 }
 function mobilizationTotals(){const d=captureMobilizations(),t={manualTotal:[0,0,0],manualPartial:[0,0,0],aidedTotal:[0,0,0],aidedPartial:[0,0,0]};Object.values(d.entries).forEach(e=>['manualTotal','manualPartial','aidedTotal','aidedPartial'].forEach(k=>e[k].forEach((v,i)=>t[k][i]+=Number(v||0))));const sum=k=>t[k].reduce((a,b)=>a+b,0),LTM=sum('manualTotal'),LTA=sum('aidedTotal'),LPM=sum('manualPartial'),LPA=sum('aidedPartial'),ST=LTM+LTA,SP=LPM+LPA,STP=ST+SP;return{totals:t,ST,SP,LTA,LPA,STP,pctLTA:ST?LTA/ST*100:null,pctLPA:SP?LPA/SP*100:null};}
-function updateMobilizationSummary(){const x=mobilizationTotals();if($('mobSummary'))$('mobSummary').innerHTML=`<strong>Recuento provisional de parciales por turno (no válido como SP ambulatorio)</strong> · SP=${x.SP} · LPA=${x.LPA}`; }
+function updateMobilizationSummary(){const x=mobilizationTotals();if($('mobSummary'))$('mobSummary').innerHTML=`<strong>Recuento provisional de parciales por turno (no válido como SP ambulatorio)</strong> · SP=${formatMapoNumber(x.SP)} · LPA=${formatMapoNumber(x.LPA)}`; }
 function validateMobilizations(){const x=mobilizationTotals();if(x.ST===0&&x.SP===0)throw Error('Debe registrar al menos una tarea de movilización.');return x;}
 window.HOSPITALIZATION_MOBILIZATIONS=HOSPITALIZATION_MOBILIZATIONS;
 
@@ -104,7 +104,7 @@ function ambulatoryCounts(form=formData){
 function refreshAmbulatoryCounts(){
  const host=document.getElementById('ambulatoryCounts');if(!host)return;
  const x=ambulatoryCounts();
- const fmt=n=>n===undefined?'—':n.toLocaleString('es-ES',{maximumFractionDigits:10});
+ const fmt=formatMapoNumber;
  host.replaceChildren();
  const h=document.createElement('h3');h.textContent='Recuento diario de movilizaciones';host.append(h);
  const table=document.createElement('table');table.className='ambulatory-counts-table';table.style.cssText='width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;border:1px solid #d5e0e8';

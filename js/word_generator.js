@@ -21,19 +21,19 @@ function reportData(){
 }
 function europeanDate(v){const text=String(v??'');const m=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(text);return m?m[3]+'/'+m[2]+'/'+m[1]:text;}
 function scalar(key,f,r){
- if(key==='na')return Number(f.nc||0)+Number(f.pc||0);
+ if(key==='na')return formatMapoNumber(Number(f.nc||0)+Number(f.pc||0));
  if(key==='fecha_evaluacion'||key==='fecha_visita')return europeanDate(path(f,fields[key]));
  if(key==='nivel_riesgo')return String(r.nivel||r.classification||r.riskLevel||r.level||'');
  if(key==='descripcion_equipos')return (f.informeDescriptivo?.equipos||[]).map(x=>typeof x==='string'?x:[x.nombre,x.descripcion,x.marca,x.modelo].filter(Boolean).join(' · ')).join('; ');
- if(['pmwc','pmb','pmh','pmamb'].includes(key)){const k={pmwc:'pmWC',pmb:'pmB',pmh:'pmH',pmamb:'pmamb'}[key];const v=r.details?.[k];return Number.isFinite(v)?v.toFixed(2).replace('.',','):'';}
+ if(['pmwc','pmb','pmh','pmamb'].includes(key)){const k={pmwc:'pmWC',pmb:'pmB',pmh:'pmH',pmamb:'pmamb'}[key];const v=r.details?.[k];return Number.isFinite(v)?formatMapoNumber(v):'';}
  if(key==='conclusiones')return f.conclusionesInforme||'';
  if(key==='medidas_planificacion')return (f.planificacionPreventiva?.medidas||[]).map(x=>x.medida).filter(Boolean).join('; ');
  if(key==='prioridad_planificacion'){const x=Number(r.mapo);return r.mapo==null||!Number.isFinite(x)?'':x<=1.5?'---':x<=5?'3':'2';}
  const name=fields[key];if(!name)return '';
  const v=name==='mapo'?r.mapo:((['fs','fa','fc','famb','ff'].includes(name))?r[name]:path(f,name));
- return typeof v==='number'?Number(v.toFixed(2)).toLocaleString('es-ES',{maximumFractionDigits:2}):v??'';
+ return typeof v==='number'?formatMapoNumber(v):v??'';
 }
-function cell(v){return '<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">'+xesc(v)+'</w:t></w:r></w:p></w:tc>';}
+function cell(v){return '<w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p><w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">'+xesc(typeof v==='number'?formatMapoNumber(v):v)+'</w:t></w:r></w:p></w:tc>';}
 function tbl(rows){return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(k=>'<w:'+k+' w:val="single" w:sz="4" w:color="D0D0D0"/>').join('')+'</w:tblBorders></w:tblPr>'+rows.map(row=>'<w:tr>'+row.map(cell).join('')+'</w:tr>').join('')+'</w:tbl>';}
 function mobilizationSummary(f,r){
  const entries=Object.values(f.mobilizations?.entries||{});
@@ -41,7 +41,7 @@ function mobilizationSummary(f,r){
  const shift=kinds.map(k=>[0,1,2].map(i=>entries.reduce((total,e)=>total+Number(e?.[k]?.[i]||0),0)));
  const sum=x=>x.reduce((a,b)=>a+b,0);
  const [mt,mp,at,ap]=shift.map(sum);
- const pct=(num,den)=>den>0?(100*num/den).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' %':'No procede';
+ const pct=(num,den)=>den>0?formatMapoNumber(100*num/den)+' %':'No procede';
  return {shift,mt,mp,at,ap,pctTotal:pct(at,mt+at),pctPartial:pct(ap,mp+ap)};
 }
 function rowsFor(key,f,r){
@@ -60,7 +60,7 @@ function rowsFor(key,f,r){
  ['¿La formación recibida se considera reciente según el criterio del método MAPO?',yes(f.ff_antiguedad)],
  ['¿Se ha proporcionado información o adiestramiento sobre movilización de pacientes y uso de equipos?',yes(f.ff_informacion)],
  ['¿Se ha verificado la eficacia de la formación o información impartida?',yes(f.ff_eficacia)],
- ['¿Qué porcentaje de personas trabajadoras ha recibido formación?',f.ff_cobertura==null?'':String(f.ff_cobertura)+' %']
+ ['¿Qué porcentaje de personas trabajadoras ha recibido formación?',f.ff_cobertura==null?'':formatMapoNumber(f.ff_cobertura)+' %']
  ];
  if(key==='tabla_movilizaciones_manuales'||key==='tabla_movilizaciones_asistidas'){
   const manual=key.endsWith('_manuales'),entries=f.mobilizations?.entries||{},custom=f.mobilizations?.custom||[];
@@ -86,7 +86,7 @@ function rowsFor(key,f,r){
  }
  if(key==='tabla_banos_higiene'||key==='tabla_banos_wc'){const bath=key.endsWith('_higiene'),data=bath?f.bathTypes:f.wcTypes;const cols=bath?['¿Espacio insuficiente para el uso de ayudas?','¿Anchura de puerta inferior a 85 cm?','¿Presencia de obstáculos fijos?']:['¿Espacio insuficiente para utilizar silla de ruedas?','¿Altura del inodoro inadecuada (45–50 cm)?','¿Ausencia o inadecuación de barra de apoyo lateral?','¿Anchura de puerta inferior a 85 cm?','¿Espacio lateral insuficiente junto al inodoro?'];const fields=bath?['space','door','obstacles']:['space','height','bar','door','lateral'];return [[bath?'Tipo de baño para higiene':'Tipo de baño con inodoro','Número de unidades',...cols],...(data||[]).map(x=>[x.description||'',x.units??'',...fields.map(k=>yes(x[k]))])];}
  if(key==='tabla_habitaciones')return [['Tipo de habitación','Número de habitaciones','¿Espacio entre cama y pared inferior a 90 cm?','¿Espacio libre a los pies de la cama inferior a 120 cm?','¿Cama que requiere levantar manualmente una sección?','¿Espacio bajo la cama inferior a 15 cm?','¿Altura del asiento del sillón inadecuada?'],...(f.roomTypes||[]).map(x=>[x.description||'',x.units??'',...['between','foot','bedSection','underbed','chairHeight'].map(k=>yes(x[k]))])];
- const pct=v=>v==null||v===''?'No procede':typeof v==='number'?v.toLocaleString('es-ES',{maximumFractionDigits:2})+' %':String(v)+' %';
+ const pct=v=>v==null||v===''?'No procede':typeof v==='number'?formatMapoNumber(v)+' %':String(v)+' %';
  const result=(value)=>value==null?'':value;
  if(key==='tabla_fs_criterios')return [
  ['FS — NIVEL DE SUFICIENCIA NUMÉRICA','Comprobación'],
@@ -359,7 +359,7 @@ function fillOriginalTables(xml,f,r){
    t=doc.createElementNS(ns,'w:t');run.appendChild(t);
   }
   for(const n of Array.from(tc.getElementsByTagNameNS(ns,'t')))n.textContent='';
-  t.textContent=String(value??'');
+  t.textContent=typeof value==='number'?formatMapoNumber(value):String(value??'');
   t.setAttribute('xml:space','preserve');
  };
  const set=(table,row,cell,value)=>{const rr=rows(table)[row];if(rr)fill(cells(rr)[cell],value);};
@@ -424,14 +424,14 @@ function fillOriginalTables(xml,f,r){
      tc.appendChild(tcPr);
      if(header){const bold=make('b');rp.appendChild(bold);}
      const font=make('sz');font.setAttributeNS(ns,'w:val','18');rp.appendChild(font);
-     run.appendChild(rp);txt.textContent=String(value??'');txt.setAttribute('xml:space','preserve');
+     run.appendChild(rp);txt.textContent=typeof value==='number'?formatMapoNumber(value):String(value??'');txt.setAttribute('xml:space','preserve');
      run.appendChild(txt);p.appendChild(run);tc.appendChild(p);row.appendChild(tc);
     });return row;
    };
    const table=make('tbl');
    const tblPr=elements(original,'tblPr')[0];if(tblPr)table.appendChild(tblPr.cloneNode(true));
    const tblGrid=make('tblGrid');for(let i=0;i<4;i++){const c=make('gridCol');c.setAttributeNS(ns,'w:w','2200');tblGrid.appendChild(c);}table.appendChild(tblGrid);
-   const format=n=>Number.isFinite(Number(n))?Number(n).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+   const format=n=>formatMapoNumber(n,'');
    const date=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v||''));return m?m[3]+'/'+m[2]+'/'+m[1]:String(v||'');};
    const idRows=[
     [['IDENTIFICACIÓN DE LA UNIDAD','','',''],true],
@@ -469,13 +469,13 @@ function fillOriginalTables(xml,f,r){
   },
   tabla_formacion:()=>{const x=locate('tabla_formacion');if(!x)return;const t=x.table;
    set(t,2,1,f.ff_curso?'SÍ':'NO');set(t,4,3,f.ff_informacion?'SÍ':'NO');
-   set(t,5,1,f.ff_cobertura??'');set(t,6,1,f.ff_eficacia?'SÍ':'NO');clearMarker(x.p);
+   set(t,5,1,formatMapoNumber(f.ff_cobertura,''));set(t,6,1,f.ff_eficacia?'SÍ':'NO');clearMarker(x.p);
   }
  };
  direct.tabla_personal();
 
  // Sustituir las tablas de cálculo y descripción por tablas corporativas completas.
- const formatValue=v=>typeof v==='number'?v.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}):String(v??'');
+ const formatValue=v=>typeof v==='number'?formatMapoNumber(v):String(v??'');
  const createCorporateTable=(existing,data,key)=>{
   const table=doc.createElementNS(ns,'w:tbl');
   const pr=elements(existing,'tblPr')[0];
@@ -683,7 +683,7 @@ function replaceScalarMarkers(xml,f,r){
 function replaceConclusionsSummary(xml,r){
  const n=Number(r.mapo);
  if(!Number.isFinite(n)||n<0)return xml;
- const formatted=n.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const formatted=formatMapoNumber(n);
  const level=String(r.nivel||r.classification||r.riskLevel||r.level|| (n===0?'Ausente':n<=1.5?'Aceptable':n<=5?'Medio':'Alto')).trim().toUpperCase();
  const parser=new DOMParser(),doc=parser.parseFromString(xml,'application/xml');
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -732,7 +732,7 @@ function replaceSimulatedConclusion(xml){
   return new XMLSerializer().serializeToString(doc);
  }
  const value=Number(sim.mapo);
- const formatted=value.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const formatted=formatMapoNumber(value);
  const level=value===0?'AUSENTE':value<=1.5?'ACEPTABLE':value<=5?'MEDIO':'ALTO';
  const parser=new DOMParser(),doc=parser.parseFromString(xml,'application/xml');
  const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -935,7 +935,7 @@ function fillTemplateTables(xml,f,r){
   write(tc,(txt?(txt+' '):'')+String(v));
  };
  const bool=v=>v===true?'Sí':v===false?'No':'';
- const num=v=>v==null?'':Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const num=v=>formatMapoNumber(v,'');
  const integer=v=>v==null?'':Number(v).toLocaleString('es-ES',{maximumFractionDigits:0});
  const entries=Object.values(f.mobilizations?.entries||{});
  const sum=(type,shift)=>entries.reduce((n,e)=>n+Number(e[type]?.[shift]||0),0);
@@ -1003,8 +1003,8 @@ function fillTemplateTables(xml,f,r){
  // Formación: conservamos literalmente todas las preguntas y solo completamos respuestas.
  set(6,2,1,bool(f.ff_curso));
  set(6,2,3,f.ff_entrenamiento_equipos==null?'':bool(f.ff_entrenamiento_equipos));
- set(6,3,1,f.ff_meses_formacion??'');
- set(6,4,1,f.ff_horas_formacion??'');
+ set(6,3,1,formatMapoNumber(f.ff_meses_formacion,''));
+ set(6,4,1,formatMapoNumber(f.ff_horas_formacion,''));
  set(6,4,3,f.ff_material_informativo==null?'':bool(f.ff_material_informativo));
  set(6,5,1,f.ff_personas_formadas??'');
  set(6,5,3,f.ff_personas_informadas??'');
@@ -1479,7 +1479,7 @@ function fillTemplateTables(xml,f,r){
   const cc=cells(row),destination=cc[cc.length-1];
   write(destination,value);
  };
- const twoDecimals=v=>Number(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const twoDecimals=v=>formatMapoNumber(v);
  if(r.details?.pmsr!=null){
   const destinations=fcRows.flatMap(row=>cells(row)).filter(tc=>/^PMSR\s*=\s*(?:[\d.,]+)?\s*$/i.test(fcCellText(tc)));
   if(!destinations.length)throw Error('No se encuentra la celda de resultado PMSR = en la plantilla.');
@@ -1526,7 +1526,7 @@ function fillTemplateTables(xml,f,r){
  const pmambFactorCell=cells(pmambFactorRow).at(-1);
  const pmambCalculated=r.details?.pmamb;
  if(pmambCalculated==null||!Number.isFinite(Number(pmambCalculated)))throw Error('No existe valor PMamb calculado.');
- write(pmambFactorCell,'PMamb = '+Number(pmambCalculated).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}));
+ write(pmambFactorCell,'PMamb = '+formatMapoNumber(pmambCalculated));
  replaceLabelValue(/\bFC\s*=\s*$/i,'FC',r.fc);
  // La fórmula PMB + PMWC + PMH se mantiene y el resultado va en su misma celda.
  // PMamb en la tabla vigente: la celda corporativa dice "PMamb =", no la fórmula completa.
@@ -1555,7 +1555,7 @@ function fillTemplateTables(xml,f,r){
   if(p){
    const tNodes=all(p,'t');
    if(tNodes.length){
-    tNodes[0].textContent='Famb = '+Number(r.famb).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+    tNodes[0].textContent='Famb = '+formatMapoNumber(r.famb);
     tNodes[0].setAttribute('xml:space','preserve');
     tNodes.slice(1).forEach(n=>n.textContent='');
    }
