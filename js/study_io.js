@@ -4,14 +4,9 @@
  function clearError(){const e=$('error');if(e){e.textContent='';e.hidden=true;}}
  function captureCurrentStep(){if(!selectedStudy)return;const step=MAPO_STUDIES[selectedStudy].steps[currentStep];if(!step)return;if(step.custom==='reportDescription'||step.custom==='reportEquipment'||step.custom==='reportMinorAids'){window.MAPOReportDescriptions?.capture();return;}if(step.custom==='wheelchairs'){if(typeof window.captureWheelchairs==='function')window.captureWheelchairs();return;}if(step.custom==='pmh'||step.title==='Factor ambiente — baños'){if(typeof window.saveStep==='function')window.saveStep();return;}if(step.shiftSchedule){window.saveWorkerSchedule?.();return;}if(step.title==='Pacientes'){window.saveStep();return;}if(step.custom==='mobilizations'){if(window.captureMobilizations)window.captureMobilizations();return;}if(step.questionGroup){HOSPITALIZACION_QUESTIONS[step.questionGroup].forEach(q=>{if(q.type==='yesno'){const c=document.querySelector(`input[name="${q.id}"]:checked`);if(c)formData[q.id]=c.value==='true'||c.value==='yes';}else{const i=$(`field_${q.id}`);if(i&&i.value.trim()!=='')formData[q.id]=Number(i.value);}});return;}(step.fields||[]).forEach(([id,,type])=>{const i=$(`field_${id}`);if(!i)return;const raw=i.value.trim();if(raw===''){if(id==='camas')formData[id]='';return;}formData[id]=type==='number'?Number(raw):raw;});}
  function refreshCalculatedResult(data,previous){
-  if(!previous||!Number.isFinite(Number(previous.mapo))||selectedStudy!=='hospitalizacion')return previous||null;
-  const op=Number(data?.op),nc=Number(data?.nc),pc=Number(data?.pc);
-  if(!(op>0)||!Number.isFinite(nc)||!Number.isFinite(pc))return previous;
-  const factors=window.MAPOCalculationEngine?.calculateHospitalizacionFactors?.(data);
-  if(!factors||!['fs','fa','fc','famb','ff'].every(k=>Number.isFinite(factors[k])))return previous;
-  const mapo=((nc/op*factors.fs)+(pc/op*factors.fa))*factors.fc*factors.famb*factors.ff;
-  if(!Number.isFinite(mapo))return previous;
-  return {...previous,...factors,mapo,nivel:mapo===0?'Ausente':mapo<=1.5?'Irrelevante':mapo<=5?'Medio':'Alto'};
+  if(selectedStudy!=='hospitalizacion')return previous||null;
+  if(!window.MAPOAmbulatoryExposure?.isResult(previous))return null;
+  try{return window.MAPOAmbulatoryExposure.calculate(data);}catch(e){return null;}
  }
  function snapshot(){captureCurrentStep();lastResult=refreshCalculatedResult(formData,lastResult);return{format:'MAPO Analyzer Study',schemaVersion:4,savedAt:new Date().toISOString(),study:selectedStudy,currentStep,formData:JSON.parse(JSON.stringify(formData||{})),lastResult:lastResult?JSON.parse(JSON.stringify(lastResult)):null};}
  async function saveJson(data,suggestedName='MAPO_estudio.json'){

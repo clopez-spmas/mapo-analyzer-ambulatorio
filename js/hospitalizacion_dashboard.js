@@ -14,7 +14,7 @@
     'Descripción — Instalaciones':'Descripción de consultas y habitaciones de hospital de día.',
     'Personas trabajadoras que realizan MMP':'Turnos, horarios y cálculo de Op.',
     'Pacientes':'Promedios diarios de accesos totales, NC, PC y NA.',
-    'Tareas de movilización':'Levantamientos totales (ST) por grupos NC y registro provisional de SP.',
+    'Tareas de movilización':'Levantamientos totales (ST) y parciales (SP) por grupos NC y PC.',
     'Factor de elevación (FS)':'Criterios FST ambulatorios; cálculo de hospitalización en pruebas.',
     'Factor de ayudas menores (FA)':'Criterios FSP ambulatorios; cálculo de hospitalización en pruebas.',
     'Factor de sillas de ruedas (FC)':'Sillas de ruedas y PMSR; FB pendiente de adaptación.',
@@ -51,7 +51,7 @@
     const api=window.MAPOResultScreens;
     if(kind==='result')return api?.showResult?.();
     if(kind==='simulation')return api?.showSimulation?.();
-    if(kind==='planning')return window.MAPOPlanning?.open?.(false);
+    if(kind==='planning')return api?.showPlanning?.();
     if(kind==='word')return api?.showWord?.();
     return false;
   }
@@ -59,7 +59,7 @@
     const groups=groupsForStudy();
     const host=document.getElementById('formContainer');
     if(!host)return;
-    host.innerHTML=`<div class="dashboard-grid">${groups.map(g=>`<button type="button" class="dashboard-card" data-dashboard-step="${g.i}" ${g.bathKind?`data-dashboard-bath="${g.bathKind}"`:``}><span class="dashboard-number">${g.i+1}</span><span><strong>${g.t}</strong><small>${g.d}</small><em>${status(g.i)}</em></span></button>`).join('')}<button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="result"><span class="dashboard-number">✓</span><span><strong>Resultados MAPO</strong><small>Consultar resultados de prueba del motor de hospitalización.</small><em>Resultado</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="simulation"><span class="dashboard-number">↗</span><span><strong>Simulación MAPO</strong><small>Probar la simulación heredada; no valida exposición ambulatoria.</small><em>Simulación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="planning"><span class="dashboard-number">☑</span><span><strong>Planificación preventiva</strong><small>Registrar medidas y trasladar propuestas de simulación.</small><em>Planificación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="word"><span class="dashboard-number">▣</span><span><strong>Generar informe Word</strong><small>Probar la generación de Word; plantilla ambulatoria pendiente.</small><em>Informe Word</em></span></button></div>`;
+    host.innerHTML=`<div class="dashboard-grid">${groups.map(g=>`<button type="button" class="dashboard-card" data-dashboard-step="${g.i}" ${g.bathKind?`data-dashboard-bath="${g.bathKind}"`:``}><span class="dashboard-number">${g.i+1}</span><span><strong>${g.t}</strong><small>${g.d}</small><em>${status(g.i)}</em></span></button>`).join('')}<button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="result"><span class="dashboard-number">✓</span><span><strong>Resultados MAPO</strong><small>Consultar el nivel de exposición ambulatorio.</small><em>Resultado</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="simulation" disabled><span class="dashboard-number">↗</span><span><strong>Simulación MAPO</strong><small>Pendiente de adaptación a servicios ambulatorios.</small><em>Simulación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="planning" disabled><span class="dashboard-number">☑</span><span><strong>Planificación preventiva</strong><small>Pendiente de adaptación a servicios ambulatorios.</small><em>Planificación</em></span></button><button type="button" class="dashboard-card dashboard-result-shortcut" data-result-screen="word" disabled><span class="dashboard-number">▣</span><span><strong>Generar informe Word</strong><small>Pendiente de adaptación de la plantilla ambulatoria.</small><em>Informe Word</em></span></button></div>`;
     document.getElementById('previousStep').hidden=true;
     document.getElementById('nextStep').hidden=true;
     document.getElementById('calculate').hidden=true;

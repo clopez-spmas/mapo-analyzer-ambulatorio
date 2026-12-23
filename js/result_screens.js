@@ -31,18 +31,20 @@ function ensureSequenceNavigation(el,previous,next){
  }
 }
 function openScreen(id,after){const el=$(id);if(!el)return false;hideAll();reveal(el);addBackButton(el);if(typeof after==='function')after(el);reveal(el);window.scrollTo(0,0);return true;}
-function showMultiRoomHub(){const mr=window.MAPOMultiRoom,s=mr?.state;if(!s||!Array.isArray(s.rooms)||s.rooms.length<=1)return showResult();const hub=$('multiRoomResultsHub');if(!hub)return false;hub.innerHTML='<div class="section-heading"><div><h2>Resultados del estudio multisala</h2><p>Seleccione un servicio para consultar resultados de prueba o simulación. El motor actual es el de hospitalización; no permite clasificar ni priorizar servicios ambulatorios.</p></div></div><div class="multi-room-results-list">'+s.rooms.map((r,i)=>{const name=(r.name||'Unidad '+(i+1)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const raw=r.lastResult?.mapo;const has=raw!=null&&raw!==''&&Number.isFinite(Number(raw))&&Number(raw)>=0;const value=Number(raw);const level=value===0?'Ausente':value<=1.5?'Irrelevante':value<=5?'Medio':'Alto';return '<div class="multi-room-result-card"><h3>Sala '+(i+1)+': '+name+'</h3><p>'+(has?'<strong>Índice MAPO: '+formatMapoNumber(value)+'</strong> · Nivel de exposición: '+level:'Pendiente de cálculo.')+'</p><div class="actions"><button type="button" data-mr-result="'+i+'" '+(has?'':'disabled')+'>Ver resultado</button><button type="button" class="secondary" data-mr-sim="'+i+'" '+(has?'':'disabled')+'>Simular mejoras</button></div></div>';}).join('')+'</div><div class="actions"><button type="button" id="openGlobalMapo">Ver resultado global del hospital</button><button type="button" class="secondary" id="multiRoomResultsBack">← Volver a accesos directos</button></div>';hub.querySelectorAll('[data-mr-result]').forEach(b=>b.onclick=()=>openRoomResult(Number(b.dataset.mrResult)));hub.querySelectorAll('[data-mr-sim]').forEach(b=>b.onclick=()=>openRoomSimulation(Number(b.dataset.mrSim)));hub.querySelector('#multiRoomResultsBack').onclick=backToAccess;hub.querySelector('#openGlobalMapo').onclick=showGlobalMAPO;return openScreen('multiRoomResultsHub');}
-function showGlobalMAPO(){
- const panel=$('globalResults');if(!panel)return false;
- try{
-  const {merged,result,rooms}=window.MAPOMultiRoom.globalMAPO();
-  const fmt=formatMapoNumber;
-  const escape=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;',"'":'&#39;'}[c]));
-  const trs=rooms.map(room=>'<tr><td>'+escape(room.name)+'</td><td>'+fmt(room.result.mapo)+'</td><td>'+escape(room.result.nivel||'')+'</td></tr>').join('');
-  panel.innerHTML='<div class="section-heading"><div><h2>Resultados globales del hospital</h2><p>Datos agregados de '+rooms.length+' salas independientes. Resultado agregado de prueba del motor de hospitalización, no válido para servicios ambulatorios. La comparación ambulatoria se basará en nivel de exposición y STP.</p></div></div><table style="width:100%;border-collapse:collapse"><thead><tr><th>Sala</th><th>MAPO</th><th>Exposición</th></tr></thead><tbody>'+trs+'<tr><th>HOSPITAL — GLOBAL</th><th>'+fmt(result.mapo)+'</th><th>'+escape(result.nivel)+'</th></tr></tbody></table><p><strong>Pacientes NC:</strong> '+fmt(merged.nc)+' · <strong>PC:</strong> '+fmt(merged.pc)+' · <strong>OP:</strong> '+fmt(merged.op)+'</p><p><strong>FS:</strong> '+fmt(result.fs)+' · <strong>FA:</strong> '+fmt(result.fa)+' · <strong>FC:</strong> '+fmt(result.fc)+' · <strong>Famb:</strong> '+fmt(result.famb)+' · <strong>FF:</strong> '+fmt(result.ff)+'</p>';
-  openScreen('globalResults');addBackButton(panel);return true;
- }catch(e){window.MAPODialog.alert('No se puede calcular el MAPO global: '+e.message);return false;}
+function showMultiRoomHub(){
+ const mr=window.MAPOMultiRoom,s=mr?.state;if(!s||!Array.isArray(s.rooms)||s.rooms.length<=1)return showResult();
+ const hub=$('multiRoomResultsHub');if(!hub)return false;
+ const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ hub.innerHTML='<div class="section-heading"><div><h2>Resultados del estudio multiservicio</h2><p>Seleccione un servicio para consultar su nivel de exposición.</p></div></div><div class="multi-room-results-list">'+s.rooms.map((r,i)=>{
+  const result=r.lastResult,has=window.MAPOAmbulatoryExposure.isResult(result);
+  return '<div class="multi-room-result-card"><h3>Servicio '+(i+1)+': '+esc(r.name)+'</h3><p>'+(has?'<strong>Nivel de exposición: '+esc(result.nivel)+'</strong> · STP: '+formatMapoNumber(result.STP):'Pendiente de cálculo.')+'</p><div class="actions"><button type="button" data-mr-result="'+i+'" '+(has?'':'disabled')+'>Ver resultado</button></div></div>';
+ }).join('')+'</div><div class="actions"><button type="button" class="secondary" id="multiRoomResultsBack">← Volver a accesos directos</button></div>';
+ hub.querySelectorAll('[data-mr-result]').forEach(b=>b.onclick=()=>openRoomResult(Number(b.dataset.mrResult)));
+ hub.querySelector('#multiRoomResultsBack').onclick=backToAccess;
+ return openScreen('multiRoomResultsHub');
 }
+function showGlobalMAPO(){return pending('La priorización multiservicio se adaptará en el siguiente punto.');}
+function pending(message){window.MAPODialog.alert(message||'Función pendiente de adaptación a servicios ambulatorios.');return false;}
 function selectRoom(i){const mr=window.MAPOMultiRoom,s=mr?.state;if(!s||!s.rooms?.[i])return false;s.active=i;mr.restoreCurrentRoom?.();return true;}
 function roomLabel(r,i){return r?.name?.trim()||('Sala '+(i+1));}
 function addRoomSwitcher(host,onChange){
@@ -52,7 +54,7 @@ function addRoomSwitcher(host,onChange){
   const box=document.createElement('div');
   box.id='resultRoomSwitcher';
   box.className='schedule-preview result-room-switcher';
-  box.innerHTML='<strong>Unidad en consulta</strong><label>Seleccionar sala/planta/sección <select id="resultRoomSelector" aria-label="Seleccionar sala, planta o sección"></select></label><p class="small">Puede cambiar de servicio sin volver a la pantalla anterior.</p>';
+  box.innerHTML='<strong>Servicio en consulta</strong><label>Seleccionar servicio ambulatorio <select id="resultRoomSelector" aria-label="Seleccionar servicio ambulatorio"></select></label><p class="small">Puede cambiar de servicio sin volver a la pantalla anterior.</p>';
   const heading=host.querySelector('.section-heading');
   if(heading)heading.insertAdjacentElement('afterend',box);else host.insertBefore(box,host.firstChild);
   const sel=box.querySelector('#resultRoomSelector');
@@ -60,19 +62,22 @@ function addRoomSwitcher(host,onChange){
   sel.addEventListener('change',()=>{
     const i=Number(sel.value);
     if(!selectRoom(i))return;
-    if(typeof onChange==='function')onChange();
+    if(typeof onChange==='function'&&onChange()===false)backToAccess();
   });
 }
 function openRoomResult(i){if(!selectRoom(i))return false;return showResult();}
 function openRoomSimulation(i){if(!selectRoom(i))return false;return showSimulation();}
 function openRoomTables(i){if(!selectRoom(i))return false;return showTables();}
-function showResult(){window.MAPOSimulation?.capture?.();return openScreen('result',()=>{window.MAPOResultsUI?.render?.();addRoomSwitcher($('result'),showResult);ensureSequenceNavigation($('result'),backToEvaluation,showSimulation);});}
+function showResult(){
+ try{window.calculateCurrentAmbulatoryResult();}catch(e){window.MAPODialog.alert(e.message);return false;}
+ return openScreen('result',()=>{window.MAPOResultsUI?.render?.();addRoomSwitcher($('result'),showResult);ensureSequenceNavigation($('result'),backToEvaluation,null);});
+}
 function ensureTables(){if(document.getElementById('reportTablesPanel'))return document.getElementById('reportTablesPanel');if(typeof window.MAPOReportTables?.ensurePanel==='function')return window.MAPOReportTables.ensurePanel();return null;}
 function showTables(){return false;}
 function showTablesArchived(){window.MAPOSimulation?.capture?.();const panel=ensureTables();if(!panel)return false;const opened=openScreen('reportTablesPanel');if(opened){window.MAPOReportTables?.render?.();addRoomSwitcher(panel,showTables);ensureSequenceNavigation(panel,showResult,showSimulation);if(!panel.dataset.defaultSelectionInitialized){panel.querySelectorAll('input[type="checkbox"]').forEach(cb=>{cb.checked=false;});panel.dataset.defaultSelectionInitialized='1';}}return opened;}
-function showSimulation(){return openScreen('mapoSimulation',()=>{window.MAPOSimulation?.open?.();addRoomSwitcher($('mapoSimulation'),showSimulation);ensureSequenceNavigation($('mapoSimulation'),showResult,()=>window.MAPOPlanning?.open?.(true));});}
-function showWord(){window.MAPOSimulation?.capture?.();const panel=$('wordReportPanel');if(!panel)return false;const mr=window.MAPOMultiRoom;const studyPanel=$('studyPanel');if(mr?.state?.rooms?.length&&studyPanel&&!studyPanel.hidden)mr.syncCurrentRoom?.();const shown=openScreen('wordReportPanel',()=>{window.MAPOWordGenerator?.prepare?.();window.MAPOWordGenerator?.refreshFilename?.();panel.querySelector('#resultRoomSwitcher')?.remove();panel.querySelector(':scope > .mapo-sequence-navigation')?.remove();});return shown;}
-function showPlanning(){return window.MAPOPlanning?.open?.(false);}
+function showSimulation(){return pending();}
+function showWord(){return pending();}
+function showPlanning(){return pending();}
 
 function backToAccess(){const mr=window.MAPOMultiRoom;if(mr&&typeof mr.openHospitalDashboard==='function'){mr.openHospitalDashboard();window.scrollTo(0,0);return true;}if(typeof window.showHospitalizacionDashboard==='function'){$('studyPanel')?.removeAttribute('hidden');window.showHospitalizacionDashboard();window.scrollTo(0,0);return true;}const panel=$('studyPanel');if(!panel)return false;hideAll();panel.hidden=false;window.renderStep?.();window.scrollTo(0,0);return true;}
 window.MAPOResultScreens=Object.freeze({showResult,showTables,showSimulation,showWord,showPlanning,showMultiRoomHub,showGlobalMAPO,openRoomResult,openRoomSimulation,openRoomTables,backToAccess});

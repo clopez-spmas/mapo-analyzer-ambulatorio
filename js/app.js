@@ -24,7 +24,19 @@ document.querySelectorAll('.study-option').forEach(b=>b.onclick=()=>selectStudy(
 
 $('nextStep').onclick=()=>{try{saveStep();currentStep++;renderStep();$('error').hidden=true;}catch(e){$('error').textContent=e.message;$('error').hidden=false;}};
 $('previousStep').onclick=()=>{try{saveStep();currentStep--;renderStep();$('error').hidden=true;}catch(e){$('error').textContent=e.message;$('error').hidden=false;}};
-$('calculate').onclick=()=>{try{saveStep();if(selectedStudy!=='hospitalizacion')throw Error('Este modelo aún está en construcción.');if(num(formData.op)<=0)throw Error('OP debe ser mayor que 0.');const f=window.MAPOCalculationEngine.calculateHospitalizacionFactors(formData),mapo=((num(formData.nc)/num(formData.op)*f.fs)+(num(formData.pc)/num(formData.op)*f.fa))*f.fc*f.famb*f.ff,nivel=mapo===0?'Ausente':mapo<=1.5?'Irrelevante':mapo<=5?'Medio':'Alto';lastResult={mapo,nivel,...f};if(window.MAPOMultiRoom?.state?.rooms?.length>1){const mr=window.MAPOMultiRoom.state;const room=mr.rooms[mr.active];if(room)room.lastResult=JSON.parse(JSON.stringify(lastResult));room.formData=JSON.parse(JSON.stringify(formData));room.currentStep=currentStep;}$('mapoValue').textContent=`MAPO = ${formatMapoNumber(mapo)}`;$('classification').textContent=`Nivel de exposición: ${nivel}`;$('breakdown').innerHTML=`<p><strong>OP:</strong> ${formatMapoNumber(num(formData.op))}</p><p><strong>ST:</strong> ${formatMapoNumber(f.taskTotals.st)} · <strong>LTA:</strong> ${formatMapoNumber(f.taskTotals.lta)} · <strong>SP:</strong> ${formatMapoNumber(f.taskTotals.sp)} · <strong>LPA:</strong> ${formatMapoNumber(f.taskTotals.lpa)}</p><p><strong>%LTA:</strong> ${f.taskTotals.pLTA==null?'No procede':formatMapoNumber(f.taskTotals.pLTA)+'%'} · <strong>%LPA:</strong> ${f.taskTotals.pLPA==null?'No procede':formatMapoNumber(f.taskTotals.pLPA)+'%'}</p><p><strong>FS:</strong> ${formatMapoNumber(f.fs)} · <strong>FA:</strong> ${formatMapoNumber(f.fa)} · <strong>FC:</strong> ${formatMapoNumber(f.fc)} · <strong>Famb:</strong> ${formatMapoNumber(f.famb)} · <strong>FF:</strong> ${formatMapoNumber(f.ff)}</p>`;$('result').hidden=false;$('error').hidden=true;if(window.MAPOMultiRoom?.state?.rooms?.length>1&&typeof window.MAPOResultScreens?.showMultiRoomHub==='function')window.MAPOResultScreens.showMultiRoomHub();else openResultScreen();}catch(e){$('error').textContent=e.message;$('error').hidden=false;$('result').hidden=true;}};
+// En este repositorio independiente, la clave histórica «hospitalizacion» identifica
+// el formulario ambulatorio. Nunca se llama al motor hospitalario para la exposición.
+function calculateCurrentAmbulatoryResult(){
+ if(selectedStudy!=='hospitalizacion')throw Error('Este modelo aún está en construcción.');
+ lastResult=null;
+ const room=window.MAPOMultiRoom?.state?.rooms?.[window.MAPOMultiRoom.state.active];
+ if(room){room.lastResult=null;room.formData=JSON.parse(JSON.stringify(formData));room.currentStep=currentStep;}
+ lastResult=window.MAPOAmbulatoryExposure.calculate(formData);
+ if(room)room.lastResult=JSON.parse(JSON.stringify(lastResult));
+ return lastResult;
+}
+window.calculateCurrentAmbulatoryResult=calculateCurrentAmbulatoryResult;
+$('calculate').onclick=()=>{try{saveStep();calculateCurrentAmbulatoryResult();$('error').hidden=true;if(window.MAPOMultiRoom?.state?.rooms?.length>1)window.MAPOResultScreens.showMultiRoomHub();else openResultScreen();}catch(e){$('error').textContent=e.message;$('error').hidden=false;$('result').hidden=true;}};
 
 $('openMapoSimulation')?.addEventListener('click',e=>{if(typeof window.MAPOResultScreens?.showSimulation==='function'){e.preventDefault();e.stopImmediatePropagation();openSimulationScreen();}});
 window.renderStep=renderStep;
