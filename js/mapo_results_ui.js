@@ -40,7 +40,10 @@ function render(){
  $('classification').textContent=result.criterion;
  $('mapoValue').style.color=({Ausente:'#207044',Irrelevante:'#207044',Medio:'#986000',Alto:'#a51e26'}[result.nivel]||'');
  const pending=['FB','FA','FF'].filter(k=>result[k]?.errors?.length);
- breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result)+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar: '+pending.join(', ')+'. No modifican el nivel de exposición.</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const notes=[...(result.notes||[]),...['FB','FA','FF'].map(k=>result[k].reason).filter(Boolean)];
+ const details=pending.map(k=>esc(k)+': '+result[k].errors.map(esc).join(' '));
+ breakdown.innerHTML='<h3>Nivel de exposición MAPO</h3>'+resultHtml(result)+(notes.length?'<p class="schedule-preview">'+notes.map(esc).join(' ')+'</p>':'')+(pending.length?'<p class="schedule-preview">Otros factores pendientes de completar (no modifican el nivel de exposición): '+details.join(' · ')+'</p>':'')+'<div class="report-table-actions" style="margin-top:10px"><button type="button" id="copyMapoResultTable">Copiar tabla para Word</button></div>';
  const b=$('copyMapoResultTable');if(b)b.onclick=()=>copyResult(b);
  for(const id of ['openMapoSimulation','openMapoPlanning','openGeneratorFromResult']){const el=$(id);if(el){el.disabled=true;el.title='Pendiente de adaptación a servicios ambulatorios';}}
 }

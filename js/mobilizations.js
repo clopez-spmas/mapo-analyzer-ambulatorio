@@ -83,23 +83,70 @@ function validateMobilizations(){const x=mobilizationTotals();if(x.ST===0&&x.SP=
 window.HOSPITALIZATION_MOBILIZATIONS=HOSPITALIZATION_MOBILIZATIONS;
 
 function ambulatoryCounts(form=formData){
- const columns={},errors=[];
- for(const [key,api,total,letters] of [
- ['ST',window.MAPOAmbulatoryST,form.nc,'ABCD'],
- ['SPPC',window.MAPOAmbulatorySPPC,form.pc,'EFGH'],
- ['SPNC',window.MAPOAmbulatorySPNC,form.nc,'XZWK']]){
- const d=form.ambulatoryMobilizations?.[key];
- if(!d){errors.push(key+': complete la ficha.');continue;}
- const status=api.groupStatus(d,total);
- if(!status.ok){errors.push(key+': '+status.text);continue;}
- const rows=[...Object.values(d.tasks),...d.custom.map(x=>x.counts)];
- if(d.custom.some(x=>!String(x.name||'').trim()&&x.counts.some(n=>n>0))||rows.some(row=>!Array.isArray(row)||row.length!==4||row.some((v,i)=>!Number.isInteger(v)||v<0||(v>0&&Number(d.groups[Math.floor(i/2)])===0)))){errors.push(key+': revise las frecuencias y las tareas adicionales.');continue;}
- [...letters].forEach((l,i)=>columns[l]=rows.reduce((sum,row)=>sum+row[i],0)*Number(d.groups[Math.floor(i/2)]));
+ const columns={},errors=[],absences={};
+ const isMissing=v=>v==null||v==='';
+ const validCount=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+ for(const [key,api,total,letters,label] of [
+ ['ST',window.MAPOAmbulatoryST,form.nc,'ABCD','Levantamiento total (ST) — NC'],
+ ['SPPC',window.MAPOAmbulatorySPPC,form.pc,'EFGH','Levantamiento parcial (SP) — PC'],
+ ['SPNC',window.MAPOAmbulatorySPNC,form.nc,'XZWK','Levantamiento parcial (SP) — NC']]){
+ const category=key==='SPPC'?'PC':'NC';
+ const patientTotal=isMissing(total)&&form.accesosDiariosTotales===0?0:total;
+ const fail=message=>errors.push(label+': '+message);
+ if(!validCount(patientTotal)){fail('Indique el promedio diario de '+category+' en Pacientes (0 si no existen).');continue;}
+ let d=form.ambulatoryMobilizations?.[key];
+ if(!d){
+  if(patientTotal===0){[...letters].forEach(l=>columns[l]=0);absences[key]='No hay pacientes '+category+'.';continue;}
+  fail('Complete la ficha de Tareas de movilización o confirme que no se realizan estos levantamientos.');continue;
  }
- if(errors.length)return {columns,errors};
+ // Una ausencia expresamente confirmada no necesita reparto de grupos:
+ // se revisan las frecuencias conservadas, pero no se inventa una distribución.
+ if(patientTotal>0&&d.absent===true){
+  const tasks=d.tasks??{},custom=d.custom??[];
+  if(typeof tasks!=='object'||Array.isArray(tasks)||!Array.isArray(custom)){fail('Revise las tareas registradas en esta ficha.');continue;}
+  const rows=[...Object.values(tasks),...custom.map(x=>x?.counts)];
+  if(rows.some(row=>!Array.isArray(row)||row.length!==4||row.some(v=>!isMissing(v)&&(!Number.isInteger(v)||v<0)))){fail('Revise las frecuencias registradas aunque se haya confirmado la ausencia.');continue;}
+  if(rows.some(row=>row.some(v=>v>0))){fail('La ausencia está confirmada, pero existen frecuencias positivas. Revise la confirmación y las tareas.');continue;}
+  [...letters].forEach(l=>columns[l]=0);absences[key]='Ausencia de levantamientos confirmada.';continue;
+ }
+ if(patientTotal===0)d={...d,groups:d.groups??[0,0],tasks:d.tasks??{},custom:d.custom??[]};
+ if(!Array.isArray(d.groups)||d.groups.length!==2||!d.tasks||typeof d.tasks!=='object'||Array.isArray(d.tasks)||!Array.isArray(d.custom)){fail('Revise los grupos y las tareas registradas en esta ficha.');continue;}
+ const groups=patientTotal===0?d.groups.map(v=>isMissing(v)?0:v):d.groups;
+ if(groups.some(v=>!validCount(v))){fail('Complete los dos grupos de '+category+'; escriba 0 si no existe un grupo.');continue;}
+ const status=api.groupStatus({...d,groups},patientTotal);
+ if(!status.ok){fail(status.text);continue;}
+ const rows=[...Object.entries(d.tasks).map(([id,counts])=>({name:api.tasks?.find(t=>t[0]===id)?.[1]||id,counts})),...d.custom.map(x=>({name:x?.name,counts:x?.counts,custom:true}))];
+ const result=[];
+ for(const row of rows){
+  const name=String(row.name||'').trim();
+  if(!Array.isArray(row.counts)||row.counts.length!==4){fail('Revise las cuatro frecuencias de '+(name||'Otra movilización')+'.');break;}
+  if(row.custom&&!name&&row.counts.some(n=>n>0)){fail('Identifique la otra movilización registrada.');break;}
+  const values=[];let invalid=false;
+  for(let i=0;i<4;i++){
+   const group=groups[Math.floor(i/2)],v=row.counts[i],place=(name||'Otra movilización')+' — '+category+' '+(1+Math.floor(i/2))+' ('+(i%2?'con ayudas':'manual')+')';
+   if(isMissing(v)&&(group===0||d.absent===true)){values.push(0);continue;}
+   if(isMissing(v)){fail('Introduzca la frecuencia de '+place+' (0 si no se realiza).');invalid=true;break;}
+   if(!Number.isInteger(v)||v<0){fail('La frecuencia de '+place+' debe ser un entero no negativo.');invalid=true;break;}
+   if(v>0&&group===0){fail('Hay una frecuencia positiva en '+place+', pero el grupo tiene 0 accesos. Revise Pacientes y el reparto.');invalid=true;break;}
+   values.push(v);
+  }
+  if(invalid)break;
+  result.push(values);
+ }
+ if(result.length!==rows.length)continue;
+ const positive=result.some(row=>row.some(v=>v>0));
+ if(d.absent===true&&positive){fail('La ausencia está confirmada, pero existen frecuencias positivas. Revise la confirmación y las tareas.');continue;}
+ if(patientTotal>0&&!positive&&d.absent!==true){fail('No hay levantamientos registrados. Complete las tareas o marque «No se realizan estos levantamientos».');continue;}
+ if(!positive)absences[key]=patientTotal===0?'No hay pacientes '+category+'.':'Ausencia de levantamientos confirmada.';
+ [...letters].forEach((l,i)=>columns[l]=result.reduce((sum,row)=>sum+row[i],0)*groups[Math.floor(i/2)]);
+ }
+ if(errors.length)return {columns,errors,absences};
  const {A,B,C,D,E,F,G,H,X,Z,W,K}=columns;
  const ST=A+B+C+D,LTA=B+D,SP=E+F+G+H+X+Z+W+K,LPA=F+H+Z+K;
- return {columns,errors,ST,LTA,SP,LPA,STP:ST+SP};
+ // NC y PC describen accesos que requieren movilización en el servicio.
+ if(form.nc>0&&ST+X+Z+W+K===0)errors.push('Pacientes / Tareas de movilización: existen pacientes NC pero no se registra ningún levantamiento total ni parcial de NC. Revise los datos.');
+ if(form.pc>0&&E+F+G+H===0)errors.push('Pacientes / Tareas de movilización: existen pacientes PC pero no se registra ningún levantamiento parcial de PC. Revise los datos.');
+ return {columns,errors,absences,ST,LTA,SP,LPA,STP:ST+SP};
 }
 function refreshAmbulatoryCounts(){
  const host=document.getElementById('ambulatoryCounts');if(!host)return;

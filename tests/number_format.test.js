@@ -35,7 +35,7 @@ function sample(){
  return {nc:1,pc:1/3,ambulatoryMobilizations:{
   ST:{groups:[1,0],tasks:{example:[13,17,0,0]},custom:[]},
   SPPC:{groups:[1/3,0],tasks:{example:[1,2,0,0]},custom:[]},
-  SPNC:{groups:[1,0],tasks:{},custom:[]}
+  SPNC:{groups:[1,0],tasks:{},custom:[],absent:true}
  }};
 }
 test('Formato español fijo y redondeo de presentación',()=>{

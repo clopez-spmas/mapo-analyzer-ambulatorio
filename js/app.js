@@ -60,7 +60,7 @@ function calculateAmbulatoryEquipmentFactor(kind,form=formData){
  const counts=window.MAPOAmbulatoryCounts.calculate(form);
  if(counts.errors.length)return {errors:counts.errors};
  const total=kind==='FST'?counts.ST:counts.SP, aided=kind==='FST'?counts.LTA:counts.LPA;
- if(total===0)return {total,aided,percentage:null,level:null,errors:[]};
+ if(total===0)return {total,aided,percentage:null,level:null,errors:[],reason:kind==='FST'?(form.nc===0||form.accesosDiariosTotales===0?'No hay pacientes NC.':'No se realizan levantamientos totales.'):'No se realizan levantamientos parciales.'};
  const percentage=100*aided/total;
  return {total,aided,percentage,level:percentage>=90?'Irrelevante':kind==='FST'&&percentage>=50?'Media':'Alta',errors:[]};
 }
@@ -88,6 +88,7 @@ function renderAmbulatoryEquipmentFactor(step){
   [st?'ATTPERST':'ATTPERSP',x.percentage===null?'No procede':fmt(x.percentage)+' %'],
   ['Inadecuación ergonómica',x.level||'No procede',x.level]
  ]);
+ if(x.reason){const note=document.createElement('p');note.className='schedule-preview';note.textContent=x.reason;box.insertAdjacentElement('afterend',note);}
 }
 window.MAPOAmbulatoryEquipment={calculate:calculateAmbulatoryEquipmentFactor};
 
@@ -95,12 +96,19 @@ const ambFBSpecs={camillas:[['Inadecuado funcionamiento de los frenos',1],['Fija
 function calculateAmbulatoryFB(form=formData){
  const d=form.ambulatoryFB||{},out={errors:[]};
  for(const [key,spec] of Object.entries(ambFBSpecs)){
- const rows=d[key];if(!Array.isArray(rows)||(!rows.length&&d[key+'Absent']!==true)){out.errors.push('Indique los tipos de '+key+' o confirme su ausencia.');continue;}
+ const rows=d[key]??(d[key+'Absent']===true?[]:null);if(!Array.isArray(rows)||(!rows.length&&d[key+'Absent']!==true)){out.errors.push('Indique los tipos de '+key+' o confirme su ausencia.');continue;}if(rows.length&&d[key+'Absent']===true){out.errors.push('Se ha confirmado la ausencia de '+key+', pero hay unidades registradas. Revise la ficha.');continue;}
  let units=0,points=0;
- for(const row of rows){if(!Number.isInteger(row.units)||row.units<=0||!row.name?.trim()||spec.some((_,i)=>typeof row.flags?.[i]!=='boolean')){out.errors.push('Complete la ficha de '+key+'.');continue;}units+=row.units;points+=row.units*spec.reduce((n,entry,i)=>n+(row.flags[i]?entry[1]:0),0);}
+ for(const [i,row] of rows.entries()){
+  const missing=[];
+  if(!row?.name?.trim())missing.push('descripción');
+  if(!Number.isInteger(row?.units)||row.units<=0)missing.push('número de unidades (mayor que 0)');
+  spec.forEach(([label],j)=>{if(typeof row?.flags?.[j]!=='boolean')missing.push(label.replace(/ \([0-9.]+\)$/,''));});
+  if(missing.length){out.errors.push(key+', tipo '+(i+1)+': complete '+missing.join('; ')+'.');continue;}
+  units+=row.units;points+=row.units*spec.reduce((n,entry,j)=>n+(row.flags[j]?entry[1]:0),0);
+ }
  out[key]={units,points,mean:units?points/units:0};
  }
- if(!out.errors.length){out.PMCLL=out.camillas.mean;out.PMSR=out.sillas.mean;out.SRCLL=Math.round((out.PMCLL+out.PMSR)*100)/100;out.level=out.camillas.units+out.sillas.units===0?null:out.SRCLL<=3.33?'Irrelevante':out.SRCLL<=6.66?'Media':'Alta';}return out;
+ if(!out.errors.length){out.PMCLL=out.camillas.mean;out.PMSR=out.sillas.mean;out.SRCLL=Math.round((out.PMCLL+out.PMSR)*100)/100;out.level=out.camillas.units+out.sillas.units===0?null:out.SRCLL<=3.33?'Irrelevante':out.SRCLL<=6.66?'Media':'Alta';if(out.level===null)out.reason='No se utilizan camillas ni sillas de ruedas.';}return out;
 }
 // FB y FA comparten exactamente la estructura de fichas de Baños.
 const ambRegistryPresentation={
@@ -171,12 +179,19 @@ const ambFASpecs={consultas:[['Espacio inadecuado para la utilización de ayudas
 function calculateAmbulatoryFA(form=formData){
  const d=form.ambulatoryFA||{},out={errors:[]};
  for(const [key,spec] of Object.entries(ambFASpecs)){
- const rows=d[key];if(!Array.isArray(rows)||(!rows.length&&d[key+'Absent']!==true)){out.errors.push('Indique los tipos de '+key+' o confirme su ausencia.');continue;}
+ const rows=d[key]??(d[key+'Absent']===true?[]:null);if(!Array.isArray(rows)||(!rows.length&&d[key+'Absent']!==true)){out.errors.push('Indique los tipos de '+key+' o confirme su ausencia.');continue;}if(rows.length&&d[key+'Absent']===true){out.errors.push('Se ha confirmado la ausencia de '+key+', pero hay unidades registradas. Revise la ficha.');continue;}
  let units=0,points=0;
- for(const row of rows){if(!Number.isInteger(row.units)||row.units<=0||!row.name?.trim()||spec.some((_,i)=>typeof row.flags?.[i]!=='boolean')){out.errors.push('Complete la ficha de '+key+'.');continue;}units+=row.units;points+=row.units*spec.reduce((n,entry,i)=>n+(row.flags[i]?entry[1]:0),0);}
+ for(const [i,row] of rows.entries()){
+  const missing=[];
+  if(!row?.name?.trim())missing.push('descripción');
+  if(!Number.isInteger(row?.units)||row.units<=0)missing.push('número de unidades (mayor que 0)');
+  spec.forEach(([label],j)=>{if(typeof row?.flags?.[j]!=='boolean')missing.push(label.replace(/ \([0-9.]+\)$/,''));});
+  if(missing.length){out.errors.push(key+', tipo '+(i+1)+': complete '+missing.join('; ')+'.');continue;}
+  units+=row.units;points+=row.units*spec.reduce((n,entry,j)=>n+(row.flags[j]?entry[1]:0),0);
+ }
  out[key]={units,points,mean:units?points/units:0};
  }
- if(!out.errors.length){out.PMA=out.consultas.units?out.consultas.mean:null;out.PMH=out.habitaciones.units?out.habitaciones.mean:null;const n=out.consultas.units+out.habitaciones.units;out.PMAMB=n?Math.round(100*(out.consultas.points+out.habitaciones.points)/n)/100:null;out.level=n?out.PMAMB<=2.5?'Irrelevante':out.PMAMB<=5?'Media':'Alta':null;}return out;
+ if(!out.errors.length){out.PMA=out.consultas.units?out.consultas.mean:null;out.PMH=out.habitaciones.units?out.habitaciones.mean:null;const n=out.consultas.units+out.habitaciones.units;out.PMAMB=n?Math.round(100*(out.consultas.points+out.habitaciones.points)/n)/100:null;out.level=n?out.PMAMB<=2.5?'Irrelevante':out.PMAMB<=5?'Media':'Alta':null;if(!n)out.reason='No existen salas de consulta ni habitaciones de hospital de día.';}return out;
 }
 function renderAmbulatoryFA(){
  const d=formData.ambulatoryFA||(formData.ambulatoryFA={}),host=document.getElementById('formContainer');host.replaceChildren();
@@ -190,10 +205,16 @@ function renderAmbulatoryFA(){
 window.MAPOAmbulatoryFA={calculate:calculateAmbulatoryFA};
 function calculateAmbulatoryFF(form=formData){
  const d=form.ambulatoryFF||{},errors=[];
- if(typeof d.training!=='boolean'||typeof d.practice!=='boolean'||typeof d.info!=='boolean'||typeof d.verified!=='boolean')errors.push('Complete las preguntas de formación, entrenamiento, información y eficacia.');
+ // Cobertura sin denominador: solo procede omitirla si se confirma que no hay personal
+ // y no existen accesos NA ni Op positivo. Un total vacío continúa pendiente.
+ if(d.total===0&&(form.op==null||form.op===0||form.op==='')&&((form.nc===0&&form.pc===0)||form.accesosDiariosTotales===0)){
+  if([d.trained,d.informed].some(v=>typeof v==='number'&&v>0))return {errors:['Factor formación: hay personas formadas o informadas registradas, pero el total de personas trabajadoras es 0. Revise la ficha.']};
+  return {errors:[],coverage:null,infoCoverage:null,level:null,reason:'No hay personas trabajadoras que realicen movilizaciones.'};
+ }
+ for(const [k,label] of [['training','formación específica'],['practice','entrenamiento en equipos'],['info','entrega de información'],['verified','evaluación de la eficacia']])if(typeof d[k]!=='boolean')errors.push('Indique Sí o No en '+label+'.');
  const valid=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
  if(!Number.isInteger(d.total)||d.total<=0)errors.push('Indique el número total de personas trabajadoras del servicio.');
- if(d.training===true&&(!valid(d.months,0,Infinity)||!valid(d.hours,0,Infinity)||!Number.isInteger(d.trained)||!valid(d.trained,0,d.total)||typeof d.adequate!=='boolean'))errors.push('Complete los datos del curso de formación.');
+ if(d.training===true){if(!valid(d.months,0,Infinity))errors.push('Indique los meses transcurridos desde la formación.');if(!valid(d.hours,0,Infinity))errors.push('Indique las horas de formación por persona.');if(!Number.isInteger(d.trained)||!valid(d.trained,0,d.total))errors.push('Indique cuántas personas recibieron formación (entre 0 y el total).');if(typeof d.adequate!=='boolean')errors.push('Indique si el curso de formación fue adecuado.');}
  if((d.info||d.practice)&&(!Number.isInteger(d.informed)||!valid(d.informed,0,d.total)))errors.push('Indique el número de personas que recibieron información o adiestramiento, sin duplicidades.');
  if(errors.length)return {errors};
  const coverage=d.training?100*d.trained/d.total:0,infoCoverage=(d.info||d.practice)?100*d.informed/d.total:0;
@@ -208,7 +229,7 @@ function renderAmbulatoryFF(){
  const section=document.createElement('section');section.className='registry-card bath-registry-card';
  const panel=document.createElement('div');panel.className='registry-questions room-question-grid amb-formation-questions';section.append(panel);host.append(section);
  const result=document.createElement('div');result.className='schedule-preview';
- function refresh(){const x=calculateAmbulatoryFF();result.textContent=x.errors.length?x.errors.join(' '):'Cobertura de formación: '+formatMapoNumber(x.coverage)+' % · Cobertura de información/entrenamiento: '+formatMapoNumber(x.infoCoverage)+' % · Inadecuación ergonómica: '+x.level;result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
+ function refresh(){const x=calculateAmbulatoryFF();result.textContent=x.errors.length?x.errors.join(' '):x.reason||'Cobertura de formación: '+formatMapoNumber(x.coverage)+' % · Cobertura de información/entrenamiento: '+formatMapoNumber(x.infoCoverage)+' % · Inadecuación ergonómica: '+x.level;result.style.color=({Alta:'#a51e26',Media:'#986000',Irrelevante:'#207044'}[x.level]||'');}
  function field(key,label,type,integer=false){
   if(type==='bool'){panel.append(ambChoice(label,d[key],v=>{d[key]=v;renderAmbulatoryFF();}));return;}
   const card=document.createElement('div');
