@@ -1,150 +1,296 @@
-/* MAPO Analyzer — simulación de mejoras. Pantalla independiente. */
+/* MAPO Servicios ambulatorios — simulación independiente de la evaluación.
+   Los cambios son hipótesis: nunca se escriben en formData ni en lastResult.
+   Se reutiliza el motor del Word, sin índices ni multiplicadores hospitalarios. */
 (function(){
 'use strict';
-let baseData=null,simulationData=null,baseResult=null,simulationChanged=false,activeContext=null;
-const savedSimulations=new Map();
-// Una simulación pertenece a la unidad concreta, no a otra que ocupe el mismo índice en un estudio nuevo.
-function contextKey(){const mr=window.MAPOMultiRoom?.state;return mr?.rooms?.[mr.active]||(mr?.study||window.selectedStudy||'hospitalizacion')+'|'+(mr?.active??0);}
-function persist(){if(!baseData||!simulationData||!activeContext)return; savedSimulations.set(activeContext,{baseData:clone(baseData),simulationData:clone(simulationData),baseResult:clone(baseResult),simulationChanged});}
-function capture(){if(!simulationData||!baseData||activeContext!==contextKey())return;const panel=$('mapoSimulation');if(panel&&!panel.hidden){collect();persist();}}
-
-const BEST={fs:.5,fa:.5,fc:.75,famb:.75,ff:.75};
-const LABEL={fs:'FS — Factor de elevación',fa:'FA — Factor de ayudas menores',fc:'FC — Factor de sillas de ruedas',famb:'Famb — Factor ambiente',ff:'FF — Factor formación'};
-const n=v=>Number(v||0),yn=v=>v===true||v==='yes';
-const esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
-const clone=v=>JSON.parse(JSON.stringify(v??{}));
-function calc(d,isBase=false){
-  if(isBase&&baseResult&&typeof baseResult.mapo==='number')return{f:{fs:n(baseResult.fs),fa:n(baseResult.fa),fc:n(baseResult.fc),famb:n(baseResult.famb),ff:n(baseResult.ff),taskTotals:baseResult.taskTotals||{}},mapo:n(baseResult.mapo)};
-  if(typeof window.MAPOCalculationEngine?.calculateHospitalizacionFactors!=='function')throw new Error('No está disponible el motor de cálculo MAPO.');
-  const f=window.MAPOCalculationEngine.calculateHospitalizacionFactors(d);const op=n(d.op);if(!op)throw new Error('OP debe ser mayor que 0.');
-  const mapo=((n(d.nc)/op*n(f.fs))+(n(d.pc)/op*n(f.fa)))*n(f.fc)*n(f.famb)*n(f.ff);return{f,mapo};
+const $=id=>document.getElementById(id);
+const clone=v=>JSON.parse(JSON.stringify(v));
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>formatMapoNumber(v,'No procede');
+const pct=v=>v==null?'No procede':fmt(v)+' %';
+const kinds=[
+ ['ST','FST','NC','Levantamientos totales (ST) — NC','MAPOAmbulatoryST'],
+ ['SPPC','FSP','PC','Levantamientos parciales (SP) — PC','MAPOAmbulatorySPPC'],
+ ['SPNC','FSP','NC','Levantamientos parciales (SP) — NC','MAPOAmbulatorySPNC']
+];
+const registryNames={camillas:'Camillas',sillas:'Sillas de ruedas',consultas:'Salas de consulta',habitaciones:'Habitaciones de hospital de día'};
+const factors={FST:'Factor equipamiento para levantamiento total',FSP:'Factor equipamiento para levantamiento parcial',FB:'Factor camilla/silla de ruedas',FA:'Factor ambiente/entorno',FF:'Factor formación'};
+const severity={Alta:3,Media:2,Irrelevante:1};
+const factorValue=f=>f?.errors?.length?'Pendiente de completar':f?.level||'No procede';
+const color=v=>({Alto:'#a51e26',Alta:'#a51e26',Medio:'#986000',Media:'#986000',Irrelevante:'#207044',Ausente:'#207044'}[v]||'inherit');
+function formationFields(){
+ const training=d=>d.training===true,information=d=>d.info===true||d.practice===true;
+ return [
+  ['total','Número total de personas trabajadoras del servicio','integer'],
+  ['training','¿Se ha realizado formación específica en MMP?','bool'],
+  ['months','¿Hace cuántos meses?','number',training],
+  ['hours','¿Cuántas horas por persona trabajadora?','number',training],
+  ['trained','¿A cuántas personas trabajadoras?','integer',training],
+  ...window.MAPOAmbulatoryFF.courseCriteria().map(([key,label])=>[key,label,'bool',training]),
+  ['practice','¿Se ha realizado entrenamiento en el uso de equipos?','bool'],
+  ['info','¿Se ha entregado información mediante material informativo relativo a MMP?','bool'],
+  ['informed','Número de personas trabajadoras que recibieron información o entrenamiento (sin duplicidades)','integer',information],
+  ['verified','¿Se ha realizado la evaluación de la eficacia de la formación/información?','bool'],
+  ['courseEffective','¿Se ha confirmado la eficacia de la formación específica en MMP?','bool',d=>training(d)&&d.verified===true],
+  ['infoEffective','¿Se ha confirmado la eficacia de la información/entrenamiento?','bool',d=>information(d)&&d.verified===true]
+ ];
 }
-function check(key,label,value){return `<label class="sim-option"><input type="checkbox" data-sim-key="${esc(key)}" ${value?'checked':''}><span>${label}</span></label>`;}
-const HELP_OPTIONS=[0,25,50,75,90,100];
-function taskCatalog(){return[...(window.HOSPITALIZATION_MOBILIZATIONS||[]),...(window.MAPO_TASKS||[]),...(window.EXTRA_MAPO_TASKS||[])];}
-function taskLabel(id){const x=taskCatalog().find(v=>String(v.id)===String(id));if(x)return x.name||x.label;const custom=simulationData?.mobilizations?.custom||simulationData?.customTasks||[];if(String(id).startsWith('custom_')){const direct=custom.find(v=>String(v.id)===String(id));if(direct?.name)return direct.name;const idx=Number(String(id).split('_').pop());if(Number.isInteger(idx)&&custom[idx]?.name)return custom[idx].name;}return String(id);}
-function taskEntries(d){if(typeof window.MAPOCalculationEngine?.taskEntries==='function')return window.MAPOCalculationEngine.taskEntries(d);return{};}
-function mobilizationGroupStats(d){
-  const shifts=['Mañana','Tarde','Noche'];
-  const entries=d?.mobilizations?.entries&&typeof d.mobilizations.entries==='object'?d.mobilizations.entries:(d?.tasks&&typeof d.tasks==='object'?d.tasks:{});
-  const sums=shifts.map(()=>({totalManual:0,totalAided:0,partialManual:0,partialAided:0}));
-  Object.values(entries).forEach(e=>{
-    const tm=Array.isArray(e?.manualTotal)?e.manualTotal:e?.tm!==undefined?[e.tm]:[],ta=Array.isArray(e?.aidedTotal)?e.aidedTotal:e?.ta!==undefined?[e.ta]:[],pm=Array.isArray(e?.manualPartial)?e.manualPartial:e?.pm!==undefined?[e.pm]:[],pa=Array.isArray(e?.aidedPartial)?e.aidedPartial:e?.pa!==undefined?[e.pa]:[];
-    for(let i=0;i<3;i++){sums[i].totalManual+=n(tm[i]);sums[i].totalAided+=n(ta[i]);sums[i].partialManual+=n(pm[i]);sums[i].partialAided+=n(pa[i]);}
-  }); return sums;
+// Las frecuencias son enteras por acceso de un paciente del grupo. No se
+// distribuye un porcentaje global ni se redondean los recuentos ponderados.
+function mobilizationRows(form){
+ const rows=[];
+ for(const [kind,factor,category,section,api] of kinds){
+  const data=form.ambulatoryMobilizations?.[kind];
+  if(!data||data.absent===true)continue;
+  const append=(id,name,counts,custom)=>{
+   if(!Array.isArray(counts))return;
+   for(let group=0;group<2;group++){
+    const manual=counts[2*group],aided=counts[2*group+1],patients=data.groups?.[group];
+    if(!(patients>0)||!(manual+aided>0))continue;
+    rows.push({key:'mob:'+rows.length,kind,factor,category,section,group,patients,id,custom,name,manual,aided,total:manual+aided});
+   }
+  };
+  Object.entries(data.tasks||{}).forEach(([id,counts])=>append(id,window[api].tasks.find(t=>t[0]===id)?.[1]||id,counts,false));
+  (data.custom||[]).forEach((row,i)=>append(i,row.name||'Otra movilización',row.counts,true));
+ }
+ return rows;
 }
-function groupKey(i,k){return i+'|'+k;}
-function groupRatio(stats,i,k,ratios){
-  const s=stats[i]||{},total=k==='total'?n(s.totalManual)+n(s.totalAided):n(s.partialManual)+n(s.partialAided); if(!total)return 0;
-  const aided=k==='total'?n(s.totalAided):n(s.partialAided),key=groupKey(i,k);
-  return ratios&&ratios[key]!==undefined?Math.max(0,Math.min(100,n(ratios[key]))):100*aided/total;
-}
-function taskRows(d,k){
-  const shifts=['Mañana','Tarde','Noche'],groups=[],stats=mobilizationGroupStats(d),ratios=d?.simulationMobilizationGroups||{};
-  shifts.forEach((shift,i)=>{
-    const s=stats[i],total=n(s.totalManual)+n(s.totalAided),partial=n(s.partialManual)+n(s.partialAided);
-    const add=(kind,label,role)=>{
-      const aidedPct=groupRatio(stats,i,kind,ratios),pct=role==='aided'?aidedPct:100-aidedPct;
-      groups.push('<div class="sim-task-row"><div><strong>'+esc(shift)+' — '+esc(label)+'</strong><label class="sim-number"><input type="number" min="0" max="100" step="0.01" value="'+pct.toFixed(2)+'" data-sim-mob="'+i+'" data-sim-mob-kind="'+kind+'" data-sim-mob-role="'+role+'" data-sim-mob-original="'+pct.toFixed(2)+'" aria-label="'+esc(shift+' '+label+' porcentaje')+'"> %</label></div></div>');
-    };
-    if(k==='fs' && total) { add('total','Levantamiento total con ayuda','aided'); add('total','Levantamiento total sin ayuda','manual'); }
-    if(k==='fa' && partial) { add('partial','Levantamiento parcial con ayuda','aided'); add('partial','Levantamiento parcial sin ayuda','manual'); }
-  }); return groups.join('');
-}
-function buildTaskOverrides(d){
-  const stats=mobilizationGroupStats(d),entries=d?.mobilizations?.entries&&typeof d.mobilizations.entries==='object'?d.mobilizations.entries:(d?.tasks&&typeof d.tasks==='object'?d.tasks:{}),ratios=d?.simulationMobilizationGroups||{},out={};
-  Object.entries(entries).forEach(([id,e])=>{
-    const tm=Array.isArray(e?.manualTotal)?e.manualTotal:e?.tm!==undefined?[e.tm]:[],ta=Array.isArray(e?.aidedTotal)?e.aidedTotal:e?.ta!==undefined?[e.ta]:[],pm=Array.isArray(e?.manualPartial)?e.manualPartial:e?.pm!==undefined?[e.pm]:[],pa=Array.isArray(e?.aidedPartial)?e.aidedPartial:e?.pa!==undefined?[e.pa]:[];
-    let total=0,totalAided=0,partial=0,partialAided=0;
-    for(let i=0;i<3;i++){const t=n(tm[i])+n(ta[i]),p=n(pm[i])+n(pa[i]);if(t){total+=t;totalAided+=t*groupRatio(stats,i,'total',ratios)/100;}if(p){partial+=p;partialAided+=p*groupRatio(stats,i,'partial',ratios)/100;}}
-    out[id]={total:total?100*totalAided/total:undefined,partial:partial?100*partialAided/partial:undefined};
-  }); return out;
-}
-const regFields={bath:[['space','Espacio suficiente para usar ayudas'],['door','Puerta de al menos 85 cm'],['obstacles','Sin obstáculos fijos']],wc:[['space','Espacio suficiente para silla de ruedas'],['height','Altura del WC adecuada'],['bar','Barra lateral adecuada'],['door','Puerta de al menos 85 cm'],['lateral','Espacio lateral de al menos 80 cm']],room:[['between','Espacio cama-cama/pared de al menos 90 cm'],['foot','Espacio libre en pies de al menos 120 cm'],['bedSection','Cama adecuada'],['underbed','Espacio cama-suelo de al menos 15 cm'],['chairHeight','Asiento de al menos 50 cm']]};
-function registry(xs,k){if(!Array.isArray(xs)||!xs.length)return '<p class="sim-muted">No hay registros.</p>';let h='';xs.forEach((x,i)=>{const fields=regFields[k];if(!fields.some(([f])=>x[f]===true))return;h+=`<div class="sim-registry-card"><strong>${esc(x.description||`${k==='bath'?'Baño':k==='wc'?'WC':'Habitación'} tipo ${i+1}`)}</strong> — ${n(x.units)} unidad(es)<div class="sim-option-grid">${fields.map(([f,l])=>check(`${k}|${i}|${f}`,l,x[f]===true)).join('')}</div></div>`;});return h||'<p class="sim-good">No hay características inadecuadas registradas.</p>';}
-function wheelchairRows(d){const xs=d.wheelchairTypes||[];if(!xs.length)return '<p class="sim-muted">No hay tipos de silla registrados.</p>';let h='';xs.forEach((x,i)=>{if(!['brakes','arms','back','width'].some(f=>x[f]===true))return;h+=`<div class="sim-registry-card"><strong>${esc(x.description||`Silla tipo ${i+1}`)}</strong> — ${n(x.units)} unidad(es)<div class="sim-option-grid">${check(`chair|${i}|brakes`,'Frenos adecuados',x.brakes!==true)}${check(`chair|${i}|arms`,'Reposabrazos adecuados',x.arms!==true)}${check(`chair|${i}|back`,'Respaldo adecuado',x.back!==true)}${check(`chair|${i}|width`,'Anchura adecuada',x.width!==true)}</div></div>`;});return h||'<p class="sim-good">No hay características inadecuadas registradas.</p>';}
-function factor(k,originalF,currentF,d){
-  const originalValue=n(originalF?.[k]),currentValue=n(currentF?.[k]);
-  let h=`<section class="simulation-factor"><div class="simulation-factor-head"><h3>${LABEL[k]}</h3><span>Original: <b>${formatMapoNumber(originalValue)}</b> → Simulado: <b>${formatMapoNumber(currentValue)}</b></span></div>`;
-  if(k==='fs'||k==='fa'){
-    const kind=k==='fs'?'total':'partial';
-    const originalTotals=window.MAPOCalculationEngine?.taskTotalsFrom?window.MAPOCalculationEngine.taskTotalsFrom(baseData):{};
-    const simulatedTotals=window.MAPOCalculationEngine?.taskTotalsFrom?window.MAPOCalculationEngine.taskTotalsFrom(d):{};
-    const originalPct=n(kind==='total'?originalTotals.pLTA:originalTotals.pLPA);
-    const simulatedPct=n(kind==='total'?simulatedTotals.pLTA:simulatedTotals.pLPA);
-    const label=kind==='total'?'levantamientos totales auxiliados':'movilizaciones parciales auxiliadas';
-    h+=`<p class="sim-factor-trace"><strong>Adecuación por tareas:</strong> ${formatMapoNumber(originalPct)} % → ${formatMapoNumber(simulatedPct)} % de ${label} · ${originalPct>=90-1e-9?'Adecuado':'No adecuado'} → <strong>${simulatedPct>=90-1e-9?'Adecuado':'No adecuado'}</strong> (criterio ≥ 90 %)</p>`;
+function registryRows(form){
+ const rows=[];
+ for(const factor of ['FB','FA']){
+  const data=form['ambulatory'+factor]||{};
+  const specs=window['MAPOAmbulatory'+factor].criteria();
+  for(const [kind,labels] of Object.entries(specs)){
+   if(!Array.isArray(data[kind]))continue;
+   data[kind].forEach((row,index)=>{
+    if(!row||typeof row!=='object')return;
+    rows.push({factor,kind,index,name:row.name||'Tipo '+(index+1),units:row.units,
+     flags:labels.map((label,j)=>({key:'flag:'+factor+':'+kind+':'+index+':'+j,label,index:j,value:row.flags?.[j]}))});
+   });
   }
-if(k==='fs')h+='<h4>Equipamiento</h4>'+check('fs_elevadores','Hay suficientes elevadores utilizables',yn(d.fs_elevadores))+check('fs_camillas','Hay suficientes camillas regulables con ayuda para transferencias',yn(d.fs_camillas))+check('fs_camas3','Camas regulables de 3 nodos disponibles para el 100%',yn(d.fs_camas3))+'<h4>Levantamientos totales</h4>'+taskRows(d,'fs');
-if(k==='fa')h+='<h4>Ayudas menores</h4>'+check('fa_sabana','Hay sábana o tabla deslizante',yn(d.fa_sabana))+check('fa_dos','Hay al menos dos ayudas menores adicionales',yn(d.fa_dos))+check('fa_camas3','Todas las camas son regulables y de 3 nodos',yn(d.fa_camas3))+'<h4>Levantamientos parciales</h4>'+taskRows(d,'fa');
-if(k==='fc')h+='<h4>Sillas de ruedas que generan puntuación</h4>'+wheelchairRows(d);
-if(k==='famb')h+='<h4>Baños para higiene</h4>'+registry(d.bathTypes,'bath')+'<h4>Baños con WC</h4>'+registry(d.wcTypes,'wc')+'<h4>Habitaciones</h4>'+registry(d.roomTypes,'room');
-if(k==='ff')h+='<h4>Formación</h4>'+check('ff_curso','Existe curso teórico-práctico adecuado de al menos 6 horas',yn(d.ff_curso))+`<label class="sim-option sim-number"><span>Porcentaje de plantilla cubierta</span><input type="number" min="0" max="100" data-sim-key="ff_cobertura" value="${n(d.ff_cobertura)}"> %</label>`+check('ff_antiguedad','La formación tiene menos de 2 años',yn(d.ff_antiguedad))+check('ff_eficacia','Si tiene más de 2 años, se ha verificado su eficacia',yn(d.ff_eficacia))+check('ff_informacion','Existe información/adiestramiento al 90% y eficacia verificada',yn(d.ff_informacion));
-return h+'</section>';}
-function collect(){document.querySelectorAll('#mapoSimulation [data-sim-key]').forEach(i=>{const p=i.dataset.simKey.split('|');if(p.length===3){const k=p[0],idx=Number(p[1]),f=p[2],key=k==='chair'?'wheelchairTypes':k==='bath'?'bathTypes':k==='wc'?'wcTypes':'roomTypes';simulationData[key]??=[];simulationData[key][idx]??={};if(k==='chair')simulationData[key][idx][f]=!i.checked;else simulationData[key][idx][f]=i.checked;}else simulationData[i.dataset.simKey]=i.type==='checkbox'?i.checked:Number(i.value||0);});simulationData.simulationMobilizationGroups??={};
-document.querySelectorAll('#mapoSimulation [data-sim-mob][data-sim-mob-role="aided"]').forEach(sel=>{
-  const i=Number(sel.dataset.simMob),kind=sel.dataset.simMobKind;
-  // El valor mostrado está redondeado: no convertirlo en una modificación si no se ha editado.
-  if(Number(sel.value)===Number(sel.dataset.simMobOriginal))return;
-  const value=Math.max(0,Math.min(100,Number(sel.value||0)));
-  const original=groupRatio(mobilizationGroupStats(baseData),i,kind,null);
-  const key=groupKey(i,kind);
-  if(value!==Number(original.toFixed(2))&&Math.abs(value-original)>0.001) simulationData.simulationMobilizationGroups[key]=value;
-  else delete simulationData.simulationMobilizationGroups[key];
-});
-if(Object.keys(simulationData.simulationMobilizationGroups).length){simulationData.simulationMobilizationRatios=buildTaskOverrides(simulationData);}else{delete simulationData.simulationMobilizationRatios;delete simulationData.simulationMobilizationGroups;}
-simulationChanged=JSON.stringify(baseData)!==JSON.stringify(simulationData);persist();}
-function flattenChanges(base,current,path='',out=[]){if(typeof base==='object'&&base!==null&&typeof current==='object'&&current!==null){if(Array.isArray(base)||Array.isArray(current)){const len=Math.max(base?.length||0,current?.length||0);for(let i=0;i<len;i++)flattenChanges(base?.[i],current?.[i],path?`${path}[${i}]`:`[${i}]`,out);}else{new Set([...Object.keys(base),...Object.keys(current)]).forEach(k=>{if(k!=='simulationMobilizationRatios'&&k!=='simulationMobilizationGroups')flattenChanges(base[k],current[k],path?`${path}.${k}`:k,out);});}return out;}if(String(base??'')!==String(current??''))out.push({path,from:base,to:current});return out;}
-function simulationChanges(base,current){
-  const out=[],stats=mobilizationGroupStats(base),ratios=current?.simulationMobilizationGroups||{},shifts=['Mañana','Tarde','Noche'];
-  shifts.forEach((shift,i)=>['total','partial'].forEach(kind=>{
-    const fromA=groupRatio(stats,i,kind,null),key=groupKey(i,kind),toA=ratios[key]!==undefined?n(ratios[key]):fromA,fromM=100-fromA,toM=100-toA;
-    if(Math.abs(toA-fromA)>.001)out.push({path:'mobilizations.'+key+'.aided',from:fromA,to:toA,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total con ayuda':'Levantamiento parcial con ayuda')});
-    if(Math.abs(toM-fromM)>.001)out.push({path:'mobilizations.'+key+'.manual',from:fromM,to:toM,percent:true,label:shift+' — '+(kind==='total'?'Levantamiento total sin ayuda':'Levantamiento parcial sin ayuda')});
-  })); return out;
+ }
+ return rows;
 }
-function isPercentPath(path){return /(^|\.)(ff_cobertura|cobertura|coverage|percent|porcentaje)(\.|$)/i.test(path);}
-function formatChangeValue(v,path,percent=false){if(v===true)return 'Sí';if(v===false)return 'No';if(v===null||v===undefined||v==='')return '—';if(percent||isPercentPath(path))return `${formatMapoNumber(v)} %`;if(typeof v==='number'&&Number.isFinite(v))return formatMapoNumber(v);return String(v);}
-function labelChange(c){const labels={ff_curso:'Curso teórico-práctico ≥ 6 h',ff_cobertura:'Cobertura de formación',ff_antiguedad:'Formación < 2 años',ff_eficacia:'Eficacia verificada',ff_informacion:'Información/adiestramiento',fs_elevadores:'Elevadores suficientes',fs_camillas:'Camillas regulables suficientes',fs_camas3:'Camas regulables de 3 nodos',fa_sabana:'Sábana/tabla deslizante',fa_dos:'Al menos dos ayudas menores adicionales',fa_camas3:'Todas las camas regulables y de 3 nodos'};return c.label||labels[c.path]||c.path;}
-function summaryChanges(){const changes=[...flattenChanges(baseData,simulationData),...simulationChanges(baseData,simulationData)];if(!changes.length)return '<div class="simulation-summary-changes"><h3>Resumen de cambios simulados</h3><p>No se ha modificado ninguna condición.</p></div>';return `<div class="simulation-summary-changes"><h3>Resumen de cambios simulados</h3><ul>${changes.map(c=>`<li><strong>${esc(labelChange(c))}</strong>: ${esc(formatChangeValue(c.from,c.path,c.percent))} → <strong>${esc(formatChangeValue(c.to,c.path,c.percent))}</strong></li>`).join('')}</ul></div>`;}
-function showScreen(){['accessScreen','roomSetup','studySelection','studyPanel','result','globalResults','templateAdmin'].forEach(id=>{const e=$(id);if(e)e.hidden=true;});const host=$('mapoSimulation');host.hidden=false;host.scrollIntoView({behavior:'smooth',block:'start'});}
-function restoreResults(){capture();const host=$('mapoSimulation');host.hidden=true;const result=$('result');if(result)result.hidden=false;ensureStudyNavigation();result?.scrollIntoView({behavior:'smooth',block:'start'});}
-function ensureStudyNavigation(){const result=$('result');if(!result)return;let box=$('returnToStudyActions');if(!box){box=document.createElement('div');box.id='returnToStudyActions';box.className='actions';const heading=result.querySelector('.section-heading');(heading||result).appendChild(box);}box.innerHTML='<button type="button" id="returnToStudy">Volver al estudio</button>';const b=$('returnToStudy');if(b)b.onclick=returnToStudy;}
-function returnToStudy(){const result=$('result'),panel=$('studyPanel');if(result)result.hidden=true;if(panel)panel.hidden=false;if(typeof renderStep==='function')renderStep();if(typeof syncStepButtons==='function')syncStepButtons();panel?.scrollIntoView({behavior:'smooth',block:'start'});}
-function render(){const host=$('mapoSimulation');let current,original;try{original=calc(baseData,true);current=simulationChanged?calc(simulationData,false):original;}catch(err){host.innerHTML=`<div class="section-heading"><h2>Simulación de mejoras del índice MAPO</h2><button type="button" id="closeMapoSimulation" class="secondary">Volver a resultados</button></div><div class="error">${esc(err.message)}</div>`;host.hidden=false;showScreen();$('closeMapoSimulation').onclick=restoreResults;return;}const mr=window.MAPOMultiRoom,s=mr?.state,room=s?.rooms?.[s.active],roomLabel=s?.rooms?.length>1?' — '+(room?.name||('Sala '+(s.active+1))):'';let h=`<div class="section-heading"><div><h2>Simulación de mejoras del índice MAPO${roomLabel}</h2><p>Modifique las condiciones concretas para probar la simulación. El estudio original no se modifica. Esta simulación usa todavía el índice de hospitalización; no permite validar el nivel de exposición ambulatorio.</p></div><button type="button" id="closeMapoSimulation" class="secondary">Volver a resultados</button></div><div class="simulation-summary"><div><span>MAPO actual</span><strong>${formatMapoNumber(original.mapo)}</strong></div><div>→</div><div><span>MAPO simulado</span><strong class="sim-score">${formatMapoNumber(current.mapo)}</strong></div></div>${summaryChanges()}`;h+=['fs','fa','fc','famb','ff'].map(k=>factor(k,original.f,current.f,simulationData)).join('');h+='<div class="actions" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:20px;"><button type="button" id="recalcMapoSimulation">Recalcular simulación</button><button type="button" id="resetMapoSimulation" class="secondary">Restablecer valores originales</button><button type="button" class="secondary" id="simToPlan">Seleccionar mejoras para planificación preventiva</button></div>';host.innerHTML=h;showScreen();document.getElementById('simToPlan').onclick=()=>{capture();window.MAPOPlanning?.open?.(true);};
-document.querySelectorAll('#mapoSimulation [data-sim-mob]').forEach(input=>{
-  input.addEventListener('input',()=>{
-    const i=input.dataset.simMob,kind=input.dataset.simMobKind,role=input.dataset.simMobRole;
-    const other=document.querySelector('#mapoSimulation [data-sim-mob="'+i+'"][data-sim-mob-kind="'+kind+'"][data-sim-mob-role="'+(role==='aided'?'manual':'aided')+'"]');
-    if(other){const v=Math.max(0,Math.min(100,Number(input.value||0)));other.value=(100-v).toFixed(2);}
-  });
-});
-$('closeMapoSimulation').onclick=restoreResults;$('recalcMapoSimulation').onclick=()=>{collect();render();};$('resetMapoSimulation').onclick=()=>{simulationData=clone(baseData);simulationChanged=false;persist();render();};
- host.querySelectorAll('[data-sim-key],[data-sim-mob]').forEach(el=>el.addEventListener('change',capture));}
-function open(){if(typeof formData==='undefined'||!formData)throw new Error('No hay un estudio calculado para simular.');capture();const key=contextKey(),existing=savedSimulations.get(key);activeContext=key;if(existing){baseData=clone(existing.baseData);baseResult=clone(existing.baseResult);simulationData=clone(existing.simulationData);simulationChanged=existing.simulationChanged;}else{baseData=clone(formData);baseResult=typeof lastResult!=='undefined'&&lastResult?clone(lastResult):null;simulationData=clone(formData);simulationChanged=false;persist();}render();}
-function bind(){const b=$('openMapoSimulation');if(b)b.onclick=()=>{try{open();}catch(err){window.MAPODialog.alert('No se pudo abrir la simulación: '+err.message);}};}
-function currentSimulation(){const s=savedSimulations.get(contextKey());return s?.simulationChanged?s:null;}
-function improvedFactors(){
- const s=currentSimulation();if(!s)return [];
+const currentValue=(edits,key,value)=>has(edits,key)?edits[key]:value;
+function formationDraft(base,edits){
+ const d={...(base.ambulatoryFF||{})};
+ for(const [key] of formationFields())if(has(edits,'ff:'+key))d[key]=edits['ff:'+key];
+ return d;
+}
+function description(row){return row.section+' · '+row.name+' · '+row.category+' '+(row.group+1);}
+const labelValue=v=>typeof v==='boolean'?(v?'Sí':'No'):v==null||v===''?'Sin indicar':typeof v==='number'?fmt(v):String(v);
+// API pura: calcula de nuevo ambas situaciones desde una copia. Las únicas
+// modificaciones posibles son las que se ofrecen en la ficha de simulación.
+function evaluate(base,edits={}){
+ const original=window.MAPOAmbulatoryExposure.calculate(base);
+ const form=clone(base),changes=[],allowed=new Set(['op']);
+ const record=(factor,label,before,after,format=labelValue)=>{
+  if(before!==after)changes.push({factor,description:label+': '+format(before)+' → '+format(after),source:'Simulación MAPO'});
+ };
+ for(const row of mobilizationRows(base)){
+  allowed.add(row.key);
+  if(!has(edits,row.key))continue;
+  const aided=edits[row.key];
+  if(!Number.isInteger(aided)||aided<0||aided>row.total)throw Error(description(row)+': indique un número entero de operaciones con ayudas entre 0 y '+row.total+'.');
+  if(aided===row.aided)continue;
+  const data=form.ambulatoryMobilizations[row.kind];
+  const counts=row.custom?data.custom[row.id].counts:data.tasks[row.id];
+  counts[row.group*2]=row.total-aided;counts[row.group*2+1]=aided;
+  record(row.factor,description(row)+' — con ayudas por paciente',row.aided,aided);
+ }
+ if(has(edits,'op')){
+  const op=edits.op;
+  if(typeof op!=='number'||!Number.isFinite(op)||op<0)throw Error('Op simulado: indique un valor numérico no negativo.');
+  form.op=op;record('Op','Op (hipótesis de organización)',base.op,op);
+ }
+ for(const row of registryRows(base)){
+  for(const flag of row.flags){
+   allowed.add(flag.key);
+   if(!has(edits,flag.key))continue;
+   const value=edits[flag.key];
+   if(typeof value!=='boolean')throw Error(registryNames[row.kind]+' · '+row.name+': seleccione Sí o No en '+flag.label+'.');
+   if(value===flag.value)continue;
+   const target=form['ambulatory'+row.factor][row.kind][row.index];
+   if(!Array.isArray(target.flags))target.flags=[];
+   target.flags[flag.index]=value;
+   record(row.factor,registryNames[row.kind]+' · '+row.name+' · '+flag.label,flag.value,value);
+  }
+ }
+ const draft=formationDraft(base,edits);
+ for(const [key,label,type,visible] of formationFields()){
+  const edit='ff:'+key;allowed.add(edit);
+  if(!has(edits,edit)||visible&&!visible(draft))continue;
+  const value=edits[edit];
+  if(type==='bool'&&typeof value!=='boolean')throw Error('FF: seleccione Sí o No en '+label);
+  // Un campo vacío se conserva nulo, para que FF indique qué falta.
+  if(type!=='bool'&&value!==null&&(typeof value!=='number'||!Number.isFinite(value)||value<0||type==='integer'&&!Number.isInteger(value)))throw Error('FF: revise '+label+'.');
+  form.ambulatoryFF??={};
+  form.ambulatoryFF[key]=value;
+  record('FF',label,base.ambulatoryFF?.[key],value);
+ }
+ if(Object.keys(edits).some(k=>!allowed.has(k)))throw Error('El escenario contiene cambios que ya no corresponden a la evaluación original. Restablezca los valores.');
+ const simulated=window.MAPOAmbulatoryExposure.calculate(form);
+ // Incluso con grupos fraccionarios, el cambio manual/auxiliado conserva
+ // matemáticamente los totales. Tolerar solo error de representación binaria.
+ for(const k of ['ST','SP','STP']){
+  if(Math.abs(original[k]-simulated[k])>16*Number.EPSILON*Math.max(1,original[k],simulated[k]))throw Error('La simulación no puede modificar '+k+'. Revise la redistribución.');
+ }
+ return {original,simulated,form,changes};
+}
+// Un escenario por servicio y sesión de trabajo, como en la pantalla anterior.
+// Si cambian los datos evaluados, se abandona el escenario obsoleto; no se
+// aplican cambios de un tipo de equipo o tarea a otra ficha distinta.
+const sessions=new WeakMap();
+let active=null;
+const relevant=['accesosDiariosTotales','nc','pc','op','ambulatoryMobilizations','ambulatoryFB','ambulatoryFA','ambulatoryFF'];
+function signature(form){return JSON.stringify(relevant.map(k=>form[k]));}
+function context(){
+ const roomState=window.MAPOMultiRoom?.state;
+ const form=window.MAPOReportState?.().form||window.formData;
+ if(!form||typeof form!=='object')throw Error('No hay una evaluación de servicios ambulatorios para simular.');
+ return {key:roomState?.rooms?.[roomState.active]||form,form,label:roomState?.rooms?.[roomState.active]?.name||form.unidad||''};
+}
+function loadSession(){
+ const ctx=context(),stamp=signature(ctx.form),previous=sessions.get(ctx.key);
+ if(previous?.stamp===stamp){previous.label=ctx.label;return previous;}
+ const state={base:clone(ctx.form),label:ctx.label,stamp,edits:{},resetByChange:!!previous};
+ sessions.set(ctx.key,state);return state;
+}
+function currentEvaluation(){
  try{
-  const before=s.baseResult&&Number.isFinite(s.baseResult.mapo)?s.baseResult:calc(s.baseData,false).f;
-  const after=calc(s.simulationData,false).f;
-  return Object.keys(BEST).filter(k=>before[k]!=null&&after[k]!=null&&Number.isFinite(Number(before[k]))&&Number.isFinite(Number(after[k]))&&Number(after[k])<Number(before[k]));
- }catch(e){return [];}
+  const ctx=context(),state=sessions.get(ctx.key);
+  if(!state||state.stamp!==signature(ctx.form))return null;
+  const result=evaluate(state.base,state.edits);
+  return result.changes.length?result:null;
+ }catch(e){return null;}
 }
-function changeFactor(path){
- if(/^ff_/.test(path))return 'ff';
- if(/^fs_|^mobilizations\.\d+\|total\./.test(path))return 'fs';
- if(/^fa_|^mobilizations\.\d+\|partial\./.test(path))return 'fa';
- if(/^wheelchairTypes(?:\[|\.|$)/.test(path))return 'fc';
- if(/^(?:bathTypes|wcTypes|roomTypes)(?:\[|\.|$)/.test(path))return 'famb';
- return null;
+function reportResult(){return currentEvaluation()?.simulated||null;}
+function improvedFactors(){
+ const x=currentEvaluation();if(!x)return [];
+ return Object.keys(factors).filter(k=>severity[x.original[k]?.level]>severity[x.simulated[k]?.level]&&!x.original[k]?.errors?.length&&!x.simulated[k]?.errors?.length);
 }
-function proposedChanges(){
- const s=currentSimulation();if(!s)return [];
- const changes=[...flattenChanges(s.baseData,s.simulationData),...simulationChanges(s.baseData,s.simulationData)];
- return changes.map(c=>({description:labelChange(c)+': '+formatChangeValue(c.from,c.path,c.percent)+' → '+formatChangeValue(c.to,c.path,c.percent),source:'Simulación MAPO',factor:changeFactor(c.path)}));
+function proposedChanges(){return currentEvaluation()?.changes||[];}
+function summaryHtml(x){
+ const a=x.original,b=x.simulated;
+ const rows=[
+  ['ST — Levantamientos totales',fmt(a.ST),fmt(b.ST)],
+  ['LTA — Levantamientos totales con ayudas',fmt(a.LTA),fmt(b.LTA)],
+  ['ATTPERST',pct(a.ATTPERST),pct(b.ATTPERST)],
+  ['FST — '+factors.FST,factorValue(a.FST),factorValue(b.FST)],
+  ['SP — Levantamientos parciales',fmt(a.SP),fmt(b.SP)],
+  ['LPA — Levantamientos parciales con ayudas',fmt(a.LPA),fmt(b.LPA)],
+  ['ATTPERSP',pct(a.ATTPERSP),pct(b.ATTPERSP)],
+  ['FSP — '+factors.FSP,factorValue(a.FSP),factorValue(b.FSP)],
+  ['STP — Operaciones de movilización de pacientes no autónomos',fmt(a.STP),fmt(b.STP)],
+  ['Op — Personas trabajadoras presentes',fmt(a.op),fmt(b.op)],
+  ['F — Frecuencia de movilizaciones por persona trabajadora y día',fmt(a.F),fmt(b.F)],
+  ['SRCLL',a.FB.errors.length?'Pendiente':fmt(a.FB.SRCLL),b.FB.errors.length?'Pendiente':fmt(b.FB.SRCLL)],
+  ['FB — '+factors.FB,factorValue(a.FB),factorValue(b.FB)],
+  ['PMAMB',a.FA.errors.length?'Pendiente':fmt(a.FA.PMAMB),b.FA.errors.length?'Pendiente':fmt(b.FA.PMAMB)],
+  ['FA — '+factors.FA,factorValue(a.FA),factorValue(b.FA)],
+  ['Cobertura de formación',a.FF.errors.length?'Pendiente':pct(a.FF.coverage),b.FF.errors.length?'Pendiente':pct(b.FF.coverage)],
+  ['FF — '+factors.FF,factorValue(a.FF),factorValue(b.FF)]
+ ];
+ const notes=result=>[result.criterion,...result.notes,...Object.keys(factors).flatMap(k=>{const f=result[k];return [...(f.errors||[]).map(e=>k+': '+e),...(f.reason?[k+': '+f.reason]:[]),...(f.criterion?[k+': '+f.criterion]:[]),...(f.notes||[])];})].filter(Boolean).map(esc).join(' ');
+ // No se muestra una diferencia porcentual de nivel ni una reducción del índice.
+ return '<div class="simulation-summary"><div><span>Exposición original</span><strong style="color:'+color(a.nivel)+'">'+esc(a.nivel)+'</strong></div><div aria-hidden="true">→</div><div><span>Exposición simulada</span><strong class="sim-score" style="color:'+color(b.nivel)+'">'+esc(b.nivel)+'</strong></div></div>'+
+ '<div class="mob-table-wrap"><table class="mapo-report-table mapo-result-table"><thead><tr><th scope="col">Indicador</th><th scope="col">Evaluación original</th><th scope="col">Escenario simulado</th></tr></thead><tbody>'+rows.map(([label,from,to])=>'<tr><th scope="row">'+esc(label)+'</th><td style="color:'+color(from)+'">'+esc(from)+'</td><td style="color:'+color(to)+'"><strong>'+esc(to)+'</strong></td></tr>').join('')+'</tbody></table></div>'+
+ '<p class="schedule-preview"><strong>Evaluación original:</strong> '+notes(a)+'</p><p class="schedule-preview"><strong>Escenario simulado:</strong> '+notes(b)+'</p>'+
+ '<div class="simulation-summary-changes"><h3>Resumen de cambios simulados</h3>'+(x.changes.length?'<ul>'+x.changes.map(c=>'<li>'+esc(c.description)+'</li>').join('')+'</ul>':'<p>No se ha modificado ninguna condición.</p>')+'</div>';
 }
-window.MAPOSimulation={open,capture,close:restoreResults,getImprovedFactors:improvedFactors,getReportResult:()=>{const s=currentSimulation();if(!s)return null;try{const result=calc(s.simulationData,false);return Number.isFinite(result.mapo)?{mapo:result.mapo}:null;}catch(e){return null;}},getProposedChanges:proposedChanges};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind);else bind();
+function factorSection(key,html){return '<section class="simulation-factor"><div class="simulation-factor-head"><h3>'+key+' — '+esc(factors[key])+'</h3></div>'+html+'</section>';}
+function numberInput(key,value,label,attrs=''){
+ return '<input type="number" min="0" '+attrs+' data-sim-number="'+esc(key)+'" value="'+esc(value??'')+'" aria-label="'+esc(label)+'">';
+}
+function mobilizationHtml(state,factor){
+ const rows=mobilizationRows(state.base);
+ return kinds.filter(k=>k[1]===factor).map(([kind,,category,section])=>{
+  const selected=rows.filter(r=>r.kind===kind);
+  return '<h4>'+esc(section)+'</h4>'+(!selected.length?'<p class="sim-muted">No se realizan estos levantamientos en la evaluación original.</p>':
+   '<div class="mob-table-wrap sim-mob-wrap"><table class="mob-table sim-mob-table"><thead><tr><th scope="col">Tarea de movilización</th><th scope="col">Grupo / accesos diarios</th><th scope="col">Total por paciente</th><th scope="col">Manual original</th><th scope="col">Con ayudas original</th><th scope="col">Manual simulado</th><th scope="col">Con ayudas simulado</th></tr></thead><tbody>'+
+   selected.map(row=>{
+    const aided=currentValue(state.edits,row.key,row.aided),manual=Number.isInteger(aided)&&aided>=0&&aided<=row.total?row.total-aided:null;
+    return '<tr><th scope="row">'+esc(row.name)+'</th><td>'+row.category+' '+(row.group+1)+' · '+fmt(row.patients)+'</td><td>'+fmt(row.total)+'</td><td>'+fmt(row.manual)+'</td><td>'+fmt(row.aided)+'</td><td><strong data-sim-manual="'+row.key+'">'+fmt(manual)+'</strong></td><td>'+numberInput(row.key,aided,description(row)+' — con ayudas simulado','step="1" max="'+row.total+'"')+'</td></tr>';
+   }).join('')+'</tbody></table></div>');
+ }).join('');
+}
+function choice(key,label,value,original,extra=''){
+ return '<div '+extra+'><strong>'+esc(label)+'</strong><div class="choice-row">'+[true,false].map(v=>'<label class="choice"><input type="radio" name="amb-choice-sim-'+esc(key)+'" data-sim-bool="'+esc(key)+'" value="'+String(v)+'" '+(value===v?'checked':'')+'> '+(v?'Sí':'No')+'</label>').join('')+'</div><small>Original: '+esc(labelValue(original))+'</small></div>';
+}
+function registryHtml(state,factor){
+ const rows=registryRows(state.base),data=state.base['ambulatory'+factor]||{};
+ return Object.keys(window['MAPOAmbulatory'+factor].criteria()).map(kind=>{
+  const subset=rows.filter(row=>row.kind===kind);
+  return '<h4>'+esc(registryNames[kind])+'</h4>'+(!subset.length?'<p class="sim-muted">'+(data[kind+'Absent']===true?'Ausencia confirmada en la evaluación original.':'Sin tipos registrados; complete primero la evaluación original.')+'</p>':
+   subset.map(row=>'<div class="registry-card bath-registry-card"><h4>'+esc(row.name)+' — '+fmt(row.units)+' unidades</h4><div class="registry-questions room-question-grid">'+row.flags.map(flag=>choice(flag.key,flag.label,currentValue(state.edits,flag.key,flag.value),flag.value)).join('')+'</div></div>').join(''));
+ }).join('');
+}
+function formationHtml(state){
+ const draft=formationDraft(state.base,state.edits);
+ return '<div class="registry-card bath-registry-card"><div class="registry-questions room-question-grid amb-formation-questions">'+formationFields().map(([key,label,type,visible])=>{
+  const orig=state.base.ambulatoryFF?.[key],value=currentValue(state.edits,'ff:'+key,orig);
+  const attr='data-sim-ff-field="'+key+'"'+(visible&&!visible(draft)?' hidden':'');
+  if(type==='bool')return choice('ff:'+key,label,value,orig,attr);
+  return '<div '+attr+'><label><strong>'+esc(label)+'</strong>'+numberInput('ff:'+key,value,label,type==='integer'?'step="1"':'step="any"')+'</label><small>Original: '+esc(labelValue(orig))+'</small></div>';
+ }).join('')+'</div></div>';
+}
+function updateFormationVisibility(host,state){
+ const draft=formationDraft(state.base,state.edits);
+ for(const [key,,,visible] of formationFields()){
+  const el=host.querySelector('[data-sim-ff-field="'+key+'"]');
+  if(el)el.hidden=!!visible&&!visible(draft);
+ }
+}
+function compare(host,state){
+ const summary=host.querySelector('#simComparison');
+ try{summary.innerHTML=summaryHtml(evaluate(state.base,state.edits));}
+ catch(e){summary.innerHTML='<div class="error" role="alert">'+esc(e.message)+'</div><p>Corrija los datos del escenario para calcular la comparación. La evaluación original no ha cambiado.</p>';}
+}
+function render(){
+ const panel=$('mapoSimulation'),state=active;
+ let host=panel.querySelector('#simContent');
+ if(!host){host=document.createElement('div');host.id='simContent';panel.append(host);}
+ host.innerHTML='<div class="section-heading"><div><h2>Simulación de mejoras MAPO'+(state.label?' — '+esc(state.label):'')+'</h2><p>Compare la evaluación original con un escenario de intervención. Los cambios son hipótesis; no modifican la evaluación ni acreditan medidas implantadas. El escenario se conserva durante esta sesión, no en el JSON del estudio.</p></div><button type="button" class="secondary" id="closeMapoSimulation">Volver a resultados</button></div>'+
+ (state.resetByChange?'<p class="schedule-preview">Los datos de la evaluación han cambiado. Se ha iniciado un escenario nuevo con los datos actuales.</p>':'')+
+ '<div id="simComparison" aria-live="polite"></div>'+
+ '<p>Redistribuya las operaciones manuales y con ayudas por tarea y grupo. El número de accesos y el total de operaciones (ST, SP y STP) se mantienen. El uso de ayudas debe ser viable para los pacientes y equipos previstos.</p>'+
+ factorSection('FST',mobilizationHtml(state,'FST'))+factorSection('FSP',mobilizationHtml(state,'FSP'))+
+ '<section class="simulation-factor"><div class="simulation-factor-head"><h3>Organización y frecuencia de movilización</h3></div><p>Op original: <strong>'+fmt(state.base.op)+'</strong>. Si se modifica Op, se recalcula F; no cambia el nivel de exposición por sí solo. Op simulado es una hipótesis de presencia efectiva, no el número de personas de la plantilla.</p><div class="grid"><label>Op simulado'+numberInput('op',state.edits.op,'Op simulado','step="any" placeholder="Mantener Op original"')+'</label></div></section>'+
+ '<p>FB, FA y FF orientan las medidas preventivas; no modifican por sí mismos el nivel de exposición. Se simulan las características de los tipos y unidades ya registrados.</p>'+
+ factorSection('FB',registryHtml(state,'FB'))+factorSection('FA',registryHtml(state,'FA'))+factorSection('FF',formationHtml(state))+
+ '<div class="actions"><button type="button" id="recalcMapoSimulation">Recalcular simulación</button><button type="button" id="resetMapoSimulation" class="secondary">Restablecer valores originales</button></div>';
+ state.resetByChange=false;
+ const pending=()=>{host.querySelector('#simComparison').innerHTML='<p class="schedule-preview">Escenario modificado. Seleccione «Recalcular simulación» para actualizar los resultados.</p>';};
+ const mob=new Map(mobilizationRows(state.base).map(row=>[row.key,row]));
+ host.querySelectorAll('[data-sim-number]').forEach(input=>input.addEventListener('input',()=>{
+  const key=input.dataset.simNumber;
+  const value=input.value===''?null:Number(input.value);
+  if(key==='op'&&value===null&&!input.validity?.badInput)delete state.edits.op;
+  else state.edits[key]=value;
+  if(mob.has(key)){
+   const row=mob.get(key),manual=Number.isInteger(value)&&value>=0&&value<=row.total?row.total-value:null;
+   host.querySelector('[data-sim-manual="'+key+'"]').textContent=fmt(manual);
+  }
+  pending();
+ }));
+ host.querySelectorAll('[data-sim-bool]').forEach(input=>input.addEventListener('change',()=>{
+  if(!input.checked)return;
+  state.edits[input.dataset.simBool]=input.value==='true';updateFormationVisibility(host,state);pending();
+ }));
+ host.querySelector('#closeMapoSimulation').onclick=close;
+ host.querySelector('#recalcMapoSimulation').onclick=()=>{compare(host,state);host.querySelector('#simComparison').scrollIntoView?.({block:'start'});};
+ host.querySelector('#resetMapoSimulation').onclick=()=>{state.edits={};render();};
+ compare(host,state);
+}
+function open(){
+ const ctx=context();
+ window.MAPOAmbulatoryExposure.calculate(ctx.form); // Rechazar un original incompleto.
+ if(!$('mapoSimulation'))return false;
+ active=loadSession();render();return true;
+}
+function close(){return window.MAPOResultScreens?.showResult?.();}
+// Las entradas se capturan inmediatamente, no hay que copiar campos al estudio.
+function capture(){return currentEvaluation();}
+window.MAPOSimulation=Object.freeze({evaluate,mobilizationRows,registryRows,open,close,capture,getReportResult:reportResult,getProposedChanges:proposedChanges,getImprovedFactors:improvedFactors});
 })();

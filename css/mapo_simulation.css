@@ -1,1 +1,15 @@
 #mapoSimulation{margin-top:0}.simulation-factor{display:block!important;background:#fff;border:1px solid #d9e0e7;border-radius:12px;padding:18px;margin:16px 0}.simulation-factor-head{display:flex;justify-content:space-between;gap:16px;align-items:center;border-bottom:1px solid #e8edf2;padding-bottom:10px;margin-bottom:12px}.simulation-factor h4{margin:18px 0 8px}.sim-option{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;margin:5px 0;border-radius:7px;background:#f7f9fb;cursor:pointer}.sim-option input{margin-top:3px}.sim-option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px}.sim-registry-card{border:1px solid #e1e6eb;border-radius:9px;padding:12px;margin:10px 0}.sim-task-row{display:grid;grid-template-columns:minmax(260px,1fr) 180px 150px;gap:12px;align-items:center;border:1px solid #e5e9ed;border-radius:8px;padding:10px;margin:7px 0}.sim-task-row input,.sim-number input{max-width:110px}.sim-good{padding:12px;border-radius:8px;background:#f1f7f2}.sim-muted{color:#68737d}.simulation-summary{display:flex;align-items:center;justify-content:center;gap:24px;padding:18px;margin:14px 0;border:1px solid #d9e0e7;border-radius:12px;background:#f7f9fb}.simulation-summary div{display:flex;flex-direction:column;align-items:center;gap:4px}.simulation-summary strong{font-size:1.45rem}.sim-score{font-size:1.8rem!important}.simulation-summary-changes{display:block!important;margin:16px 0;padding:16px 18px;border:2px solid #d9e0e7;border-radius:12px;background:#fff}.simulation-summary-changes h3{margin:0 0 10px}.simulation-summary-changes ul{margin:0;padding-left:22px}.simulation-summary-changes li{margin:7px 0}.sim-number{justify-content:space-between;max-width:420px}@media(max-width:800px){.simulation-factor-head{display:block}.sim-task-row{grid-template-columns:1fr}.simulation-summary{gap:10px;flex-wrap:wrap}}
+/* Fichas y redistribución ambulatorias: mantener los estilos de Baños y
+   limitar cualquier desplazamiento horizontal al interior de la tabla. */
+#mapoSimulation .sim-mob-wrap{overflow-x:auto;max-width:100%}
+#mapoSimulation .sim-mob-table{width:100%;min-width:800px!important;table-layout:fixed!important;font-size:.92rem}
+#mapoSimulation .sim-mob-table th,#mapoSimulation .sim-mob-table td{padding:10px 8px;text-align:center;min-width:0;width:11%;vertical-align:middle}
+#mapoSimulation .sim-mob-table th:first-child,#mapoSimulation .sim-mob-table td:first-child{width:30%;text-align:left}
+#mapoSimulation .sim-mob-table th:nth-child(2),#mapoSimulation .sim-mob-table td:nth-child(2){width:15%}
+#mapoSimulation .sim-mob-table input{width:100%;min-width:0;padding:8px 6px;text-align:center}
+#mapoSimulation .registry-questions>div{min-width:0}
+#mapoSimulation .registry-questions>div[hidden]{display:none!important}
+#mapoSimulation .registry-questions>div>label{min-width:0}
+#mapoSimulation .registry-questions input[type=number]{width:100%;min-width:0}
+#mapoSimulation .registry-questions small{display:block;color:#526476;margin-top:8px;font-size:.82rem}
+#mapoSimulation .simulation-factor .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}

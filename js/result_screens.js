@@ -83,7 +83,11 @@ function showResult(){
 function ensureTables(){if(document.getElementById('reportTablesPanel'))return document.getElementById('reportTablesPanel');if(typeof window.MAPOReportTables?.ensurePanel==='function')return window.MAPOReportTables.ensurePanel();return null;}
 function showTables(){return false;}
 function showTablesArchived(){window.MAPOSimulation?.capture?.();const panel=ensureTables();if(!panel)return false;const opened=openScreen('reportTablesPanel');if(opened){window.MAPOReportTables?.render?.();addRoomSwitcher(panel,showTables);ensureSequenceNavigation(panel,showResult,showSimulation);if(!panel.dataset.defaultSelectionInitialized){panel.querySelectorAll('input[type="checkbox"]').forEach(cb=>{cb.checked=false;});panel.dataset.defaultSelectionInitialized='1';}}return opened;}
-function showSimulation(){return pending();}
+function showSimulation(){
+ try{window.calculateCurrentAmbulatoryResult();if(!window.MAPOSimulation?.open?.())return false;}
+ catch(e){window.MAPODialog.alert(e.message);return false;}
+ return openScreen('mapoSimulation');
+}
 function showWord(){return pending();}
 function showPlanning(){return pending();}
 

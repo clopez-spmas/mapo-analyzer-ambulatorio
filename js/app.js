@@ -173,7 +173,7 @@ function renderAmbulatoryFB(){
  for(const [key,spec] of Object.entries(ambFBSpecs))renderAmbulatoryRegistrySection(key,spec,d,host,refresh,renderAmbulatoryFB);
  host.append(result);const criteria=document.createElement('p');criteria.textContent='SRCLL: 0,00–3,33 Irrelevante · 3,34–6,66 Media · 6,67–10,00 Alta';host.append(criteria);refresh();
 }
-window.MAPOAmbulatoryFB={calculate:calculateAmbulatoryFB};
+window.MAPOAmbulatoryFB={calculate:calculateAmbulatoryFB,criteria:()=>Object.fromEntries(Object.entries(ambFBSpecs).map(([key,spec])=>[key,spec.map(([label])=>label)]))};
 
 const ambFASpecs={consultas:[['Espacio inadecuado para la utilización de ayudas',2],['Camilla fija en altura',2],['Barras laterales de la camilla inadecuadas',1],['Necesidad de elevar parte de la camilla de exploración',1],['Sillón para paciente <50 cm',0.5],['Ancho de la puerta <85 cm',1]],habitaciones:[['Espacio entre cama y cama o cama y pared <90 cm',2],['Espacio libre desde los pies de la cama <120 cm',2],['Cama inadecuada requiere levantamiento manual de una sección',1],['Espacio entre la cama y el suelo <15 cm',2],['Sillón para paciente <50 cm',0.5]]};
 function calculateAmbulatoryFA(form=formData){
@@ -202,7 +202,7 @@ function renderAmbulatoryFA(){
  for(const [key,spec] of Object.entries(ambFASpecs))renderAmbulatoryRegistrySection(key,spec,d,host,refresh,renderAmbulatoryFA);
  host.append(result);const criteria=document.createElement('p');criteria.textContent='PMAMB: 0,00–2,50 Irrelevante · 2,51–5,00 Media · 5,01–7,50 Alta';host.append(criteria);refresh();
 }
-window.MAPOAmbulatoryFA={calculate:calculateAmbulatoryFA};
+window.MAPOAmbulatoryFA={calculate:calculateAmbulatoryFA,criteria:()=>Object.fromEntries(Object.entries(ambFASpecs).map(([key,spec])=>[key,spec.map(([label])=>label)]))};
 // Word V2 diciembre 2025, apartados 1.4 y 3.4: comprobar cada requisito
 // del curso por separado. El campo antiguo "adequate" no acredita estos requisitos.
 const ambFFCourseCriteria=[
@@ -322,7 +322,7 @@ function renderAmbulatoryFF(){
  const p=document.createElement('p');p.textContent='Curso adecuado: teórico-práctico, de al menos 6 horas, con práctica dedicada a equipos de ayuda y organizado por el propio centro. Cobertura ≥75 % y antigüedad ≤24 meses, o >24 meses con eficacia verificada: Irrelevante. Curso adecuado reciente con cobertura ≥50 % y <75 %: Media. Solo información/entrenamiento o resto de supuestos: Alta.';
  host.append(p);refresh();
 }
-window.MAPOAmbulatoryFF={calculate:calculateAmbulatoryFF};
+window.MAPOAmbulatoryFF={calculate:calculateAmbulatoryFF,courseCriteria:()=>ambFFCourseCriteria.map(([key,label])=>[key,label])};
 
 let ambChoiceId=0;
 function ambChoice(label,value,change){
